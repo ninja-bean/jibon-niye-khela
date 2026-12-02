@@ -224,6 +224,34 @@ test.describe('system core interactions (Gate 5)', () => {
     expect(character.stats.happiness).toBe(75);
     expect(character.money).toBe(60_000 - 50);
   });
+
+  test('education: free govt universities allow admission even when cash balance is negative', async ({
+    page,
+  }) => {
+    await prepareAdult(page, {
+      age: 19,
+      money: -89_520,
+      stats: { health: 65, happiness: 55, smarts: 100, looks: 50 },
+      education: { stage: 'hsc', enrolled: false, gpa: 3.9, major: '', graduated: false, sscGroup: 'science' },
+    });
+
+    await openTabs(page, 'school');
+    await page.getByTestId('subject-stem').click();
+    const buetBtn = page.getByTestId('apply-university-u_buet');
+    await expect(buetBtn).toBeEnabled();
+    await expect(buetBtn).toHaveText('ভর্তি হই');
+
+    // Paid private uni still requires funds
+    const nsuBtn = page.getByTestId('apply-university-u_northsouth');
+    await expect(nsuBtn).toBeDisabled();
+
+    await buetBtn.click();
+    const character = await readCharacter(page);
+    expect(character.education.enrolled).toBe(true);
+    expect(character.education.stage).toBe('undergraduate');
+    expect(character.education.major).toBe('stem');
+    expect(character.money).toBe(-89_520);
+  });
 });
 
 test.describe('achievements persist (Gate 5)', () => {

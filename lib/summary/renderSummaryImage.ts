@@ -187,24 +187,6 @@ function drawBrickBox(
   ctx.stroke();
 }
 
-function drawStudsRow(
-  ctx: CanvasRenderingContext2D,
-  startX: number,
-  baseY: number,
-  count: number,
-  fill: string,
-) {
-  for (let i = 0; i < count; i++) {
-    const sx = startX + i * 24;
-    roundedRect(ctx, sx, baseY - 8, 16, 10, 3);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = TOY_PALETTE.ink;
-    ctx.stroke();
-  }
-}
-
 function drawBaseplateDots(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.save();
   ctx.fillStyle = 'rgba(20, 20, 20, 0.06)';
@@ -382,7 +364,6 @@ function drawFeedToyCard(
   const ch = h - my * 2;
 
   drawBrickBox(ctx, mx, my, cw, ch, TOY_PALETTE.surface, 8, 3, 8);
-  drawStudsRow(ctx, mx + 26, my, 6, hook.spec.headerBgHex);
 
   // Top Header Strip
   roundedRect(ctx, mx, my, cw, 62, 6);
@@ -484,7 +465,6 @@ function drawStoryToyCard(
   const ch = h - my * 2;
 
   drawBrickBox(ctx, mx, my, cw, ch, TOY_PALETTE.surface, 10, 4, 8);
-  drawStudsRow(ctx, mx + 36, my, 6, hook.spec.headerBgHex);
 
   // Header Banner
   roundedRect(ctx, mx, my, cw, 110, 6);

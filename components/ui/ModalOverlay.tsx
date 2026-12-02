@@ -6,7 +6,6 @@ import { X } from 'lucide-react';
 import { motion as motionTokens } from '@/lib/theme';
 import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
 import { useEffectiveReducedMotion } from '@/lib/hooks/useEffectiveReducedMotion';
-import { BrickStuds, type BrickStudColor } from '@/components/ui/BrickStuds';
 
 interface ModalOverlayProps {
   open: boolean;
@@ -20,7 +19,6 @@ interface ModalOverlayProps {
   footer?: ReactNode;
   maxWidth?: string;
   scrollable?: boolean;
-  studColor?: BrickStudColor;
 }
 
 export function ModalOverlay({
@@ -35,7 +33,6 @@ export function ModalOverlay({
   maxWidth = 'max-w-lg',
   scrollable = true,
   dataTestId,
-  studColor = 'yellow',
 }: ModalOverlayProps) {
   const { ref: overlayRef, onKeyDown: trapKeyDown } = useModalOverlay(open, onClose);
   const reducedMotion = useEffectiveReducedMotion();
@@ -72,8 +69,6 @@ export function ModalOverlay({
             } ${maxWidth}`}
             data-testid={dataTestId ?? `${id}-modal`}
           >
-            <BrickStuds count={4} color={studColor} />
-
             <div className="flex items-start justify-between gap-4 border-b-2 border-brick-border pb-3">
               <div className="flex items-center gap-3 min-w-0">
                 {icon && (

@@ -3,7 +3,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Sliders } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Button } from '@/components/ui/Button';
 import { toBanglaDigits } from '@/lib/engine/localize';
 import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
@@ -157,7 +156,6 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
             </div>
 
             <div className="brick-card-muted relative space-y-1 p-3.5 mt-2">
-              <BrickStuds count={3} color="muted" />
               <SwitchRow
                 label="শব্দ-প্রভাব"
                 hint="ক্লিক, পরিসংখ্যান আর ঘটনার আওয়াজ"

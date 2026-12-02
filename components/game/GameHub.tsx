@@ -34,7 +34,6 @@ import { RightRail } from './dashboard/RightRail';
 import { TimelineStream } from './dashboard/TimelineStream';
 import { EventCard } from './dashboard/EventCard';
 import { Button } from '@/components/ui/Button';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { Sparkles, AlertCircle, Sliders, Settings, ThumbsDown, CircleCheck, X, RotateCcw, Upload, HeartPulse, AlertTriangle, GitBranch } from 'lucide-react';
 
@@ -638,7 +637,6 @@ export function GameHub() {
               );
               return (
                 <div className="brick-card relative z-10 mt-2 mb-3 flex flex-shrink-0 flex-col gap-2 px-4 py-2.5">
-                  <BrickStuds count={4} color="yellow" />
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -709,7 +707,6 @@ export function GameHub() {
                 transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
                 className="brick-card relative my-auto mt-3 flex flex-col items-center justify-center p-6 sm:p-9 text-center"
               >
-                <BrickStuds count={4} color="green" align="center" />
                 <div className="mb-4 flex size-14 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
                   <Sparkles className="size-7" />
                 </div>
@@ -812,7 +809,6 @@ export function GameHub() {
                   data-testid="age-up"
                   className="brick-btn-lg relative inline-flex h-12 min-w-[230px] items-center justify-center gap-2 bg-brick-green px-6 text-sm font-black text-ink cursor-pointer disabled:pointer-events-none disabled:opacity-45"
                 >
-                  <BrickStuds count={4} color="green" align="center" />
                   {isGeneratingEvent ? (
                     <>
                       <span className="size-4 animate-spin rounded-full border-2 border-ink border-t-transparent" aria-hidden="true" />

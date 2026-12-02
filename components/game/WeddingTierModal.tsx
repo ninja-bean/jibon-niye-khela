@@ -35,7 +35,6 @@ export function WeddingTierModal({
       subtitle={`কোন ধাঁচে বিয়া করবা বেছে নাও (হাতে আছে ৳${toBanglaDigits(balance.toLocaleString('en-IN'))})`}
       icon={<Heart className="size-5" />}
       maxWidth="max-w-md"
-      studColor="purple"
       footer={
         <div className="flex justify-end">
           <Button variant="secondary" onClick={onClose} className="text-xs">

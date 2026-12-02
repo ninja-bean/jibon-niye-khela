@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Avatar } from '@/components/avatar/Avatar';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Button } from '@/components/ui/Button';
 import { formatCauseOfDeath, toBanglaDigits } from '@/lib/engine/localize';
 import type { Character } from '@/lib/engine/types';
@@ -260,15 +259,13 @@ export function ShareCardPanel({
         </div>
       </div>
 
-      {/* Unified Toy-Block Collectible Share Card */}
+      {/* Unified Collectible Share Card */}
       <div
         className={`brick-modal relative mx-auto overflow-visible bg-canvas-bg text-text ${
           shareFormat === 'story' ? 'max-w-sm' : 'w-full'
         }`}
         data-testid="share-preview-card"
       >
-        <BrickStuds count={6} color={hook.spec.studColor} />
-
         {/* Colored Header Strip + Roast Stamp */}
         <div
           className={`flex items-center justify-between gap-2 border-b-[3px] border-brick-border px-4 py-3 ${hook.spec.brickBgClass} ${hook.spec.brickTextClass}`}

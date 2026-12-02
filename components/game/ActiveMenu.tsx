@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Button } from '@/components/ui/Button';
 import {
   annualSalary,
@@ -254,7 +253,6 @@ export function ActiveMenu({
             onKeyDown={trapKeyDown}
             tabIndex={-1}
           >
-            <BrickStuds count={4} color="yellow" />
             <div className="flex items-center justify-between gap-3 border-b-2 border-brick-border px-4 py-3 sm:px-5">
               <div className="flex items-center gap-3 min-w-0">
                 {(() => {
@@ -686,7 +684,7 @@ function SchoolTab({
               const blocked =
                 education.school?.id === school.id ||
                 (school.minSmarts !== undefined && character.stats.smarts < school.minSmarts) ||
-                character.money < school.tuition;
+                (school.tuition > 0 && character.money < school.tuition);
               return (
                 <div
                   key={school.id}
@@ -806,11 +804,18 @@ function SchoolTab({
           </p>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {UNIVERSITIES.map((uni) => {
-              const blocked =
-                (selectedSubject && uni.majors && !uni.majors.includes(selectedSubject)) ||
-                (uni.minSmarts !== undefined && character.stats.smarts < uni.minSmarts) ||
-                character.money < uni.tuition;
-              const missingMajor = selectedSubject && uni.majors && !uni.majors.includes(selectedSubject);
+              const missingMajor = Boolean(
+                selectedSubject && uni.majors && !uni.majors.includes(selectedSubject),
+              );
+              const needsSmarts =
+                uni.minSmarts !== undefined && character.stats.smarts < uni.minSmarts;
+              const needsCash = uni.tuition > 0 && character.money < uni.tuition;
+              const blocked = missingMajor || needsSmarts || needsCash;
+              const btnLabel = needsSmarts
+                ? `বুদ্ধি ${toBanglaDigits(uni.minSmarts!)}+ দরকার`
+                : needsCash
+                  ? `৳${coins(uni.tuition)} দরকার`
+                  : 'ভর্তি হই';
               return (
                 <div
                   key={uni.id}
@@ -847,7 +852,7 @@ function SchoolTab({
                       data-testid={`apply-university-${uni.id}`}
                       className="w-full justify-center"
                     >
-                      ভর্তি হই
+                      {btnLabel}
                     </Button>
                   )}
                 </div>

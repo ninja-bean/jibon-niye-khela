@@ -15,7 +15,6 @@ import {
 import { type ComponentType, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RelationshipModal } from '@/components/game/RelationshipModal';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { isClassicRelationship } from '@/lib/engine/relationships';
 import type { Character, Relation, Relationship } from '@/lib/engine/types';
 import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
@@ -87,8 +86,6 @@ export function RelationsSheet({
               onKeyDown={trapKeyDown}
               tabIndex={-1}
             >
-              <BrickStuds count={4} color="blue" />
-
               <div className="flex items-center justify-between border-b-2 border-brick-border px-5 py-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-8 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-blue text-white">

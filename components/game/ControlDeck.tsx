@@ -14,7 +14,6 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import type { AssetsSubTab, Tab } from './ActiveMenu';
 
 interface ControlDeckProps {
@@ -83,7 +82,6 @@ export function ControlDeck({
             data-testid="age-up"
             className="brick-btn-lg relative flex min-h-[48px] w-full items-center justify-center gap-2 bg-brick-green px-4 text-sm font-black text-ink cursor-pointer disabled:pointer-events-none disabled:opacity-45"
           >
-            <BrickStuds count={4} color="green" align="center" />
             {isGeneratingEvent ? (
               <>
                 <span

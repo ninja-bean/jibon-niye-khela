@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { AlertCircle, HelpCircle, Smile, Sparkles } from 'lucide-react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import type { LifeEventLogEntry, Tone } from '@/lib/engine/types';
 import { toBanglaDigits } from '@/lib/ui/bnFormat';
 
@@ -100,7 +99,6 @@ export function TimelineStream({ history, scrollContainerId }: TimelineStreamPro
                   isCurrentYear ? 'bg-brick-yellow text-ink' : 'bg-brick-muted text-text'
                 }`}
               >
-                <BrickStuds count={3} color={isCurrentYear ? 'yellow' : 'muted'} />
                 <span className="text-xs font-black tabular-nums leading-[1.45]">
                   বয়স {toBanglaDigits(age)}
                 </span>

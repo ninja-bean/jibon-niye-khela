@@ -48,7 +48,6 @@ export function BabyNamingModal() {
       icon={<Baby className="size-5" />}
       maxWidth="max-w-md"
       scrollable={false}
-      studColor="yellow"
       footer={
         <div className="flex justify-end gap-2">
           <Button

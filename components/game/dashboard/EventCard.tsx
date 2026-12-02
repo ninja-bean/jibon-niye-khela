@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { BrickStuds, type BrickStudColor } from '@/components/ui/BrickStuds';
 import { Icon } from '@/components/ui/Icon';
 import type { LifeEventDef } from '@/lib/engine/types';
 import { useEffectiveReducedMotion } from '@/lib/hooks/useEffectiveReducedMotion';
@@ -18,26 +17,22 @@ interface EventCardProps {
 
 const TONE_BRICK: Record<
   LifeEventDef['tone'],
-  { badge: string; stud: BrickStudColor; heroTile: string }
+  { badge: string; heroTile: string }
 > = {
   good: {
     badge: 'bg-brick-green text-ink',
-    stud: 'green',
     heroTile: 'bg-brick-green text-ink',
   },
   bad: {
     badge: 'bg-danger text-on-danger',
-    stud: 'red',
     heroTile: 'bg-danger text-on-danger',
   },
   funny: {
     badge: 'bg-brick-purple text-white',
-    stud: 'purple',
     heroTile: 'bg-brick-purple text-white',
   },
   neutral: {
     badge: 'bg-brick-blue text-white',
-    stud: 'blue',
     heroTile: 'bg-brick-blue text-white',
   },
 };
@@ -156,8 +151,6 @@ export function EventCard({ event, onChoose }: EventCardProps) {
         data-testid="event-card"
         data-tone={event.tone}
       >
-        <BrickStuds count={4} color={toneClasses.stud} />
-
         <div className="flex items-center justify-between gap-3">
           <div
             className={`brick-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs font-extrabold ${toneClasses.badge}`}

@@ -1,6 +1,5 @@
 'use client';
 
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Button } from '@/components/ui/Button';
 import type { FamilyMember } from '@/lib/engine/family';
 import { toBanglaDigits } from '@/lib/engine/localize';
@@ -19,7 +18,6 @@ export function HeirOffer({
       className="brick-card relative mt-4 p-5"
       data-testid="heir-offer"
     >
-      <BrickStuds count={3} color="green" />
       <div className="brick-badge inline-flex items-center gap-1.5 bg-brick-yellow px-2.5 py-0.5 text-xs font-black text-ink">
         উত্তরাধিকারের ধারা
       </div>

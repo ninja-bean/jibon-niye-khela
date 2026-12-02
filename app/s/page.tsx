@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Award, Flame, Heart, HeartPulse, Play, Shield, Sparkles, TrendingUp } from 'lucide-react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { renderAvatarSvgString } from '@/lib/avatar/svgBuilder';
 import { toBanglaDigits } from '@/lib/engine/localize';
 import {
@@ -113,8 +112,6 @@ function ChallengeCard({ payload }: { payload: LifeSharePayload }) {
       className="brick-modal relative w-full max-w-2xl bg-brick-surface text-text"
       data-testid="challenge-poster-card"
     >
-      <BrickStuds count={6} color={spec.studColor} />
-
       <div
         className={`flex items-center justify-between gap-3 border-b-[3px] border-brick-border px-5 py-3.5 ${spec.brickBgClass} ${spec.brickTextClass}`}
       >
@@ -268,7 +265,6 @@ export default async function ShareChallengePage({ searchParams }: ChallengePage
           className="brick-modal relative w-full max-w-lg bg-brick-surface p-7 text-center"
           data-testid="challenge-fallback-card"
         >
-          <BrickStuds count={4} color="green" align="center" />
           <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
             <Sparkles className="size-6" aria-hidden="true" />
           </div>

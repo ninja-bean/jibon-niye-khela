@@ -357,7 +357,7 @@ export function applyToSchool(
   if (school.minSmarts !== undefined && character.stats.smarts < school.minSmarts) {
     return { accepted: false, text: `${school.name}-র ভর্তি পরীক্ষায় নম্বরের ঘাটতি — তোরে নিবে না!` };
   }
-  if (character.money < school.tuition) {
+  if (school.tuition > 0 && character.money < school.tuition) {
     return { accepted: false, text: `টিউশন ফি ৳${school.tuition} দেবার পয়সা পকেটে নাই!` };
   }
   if (e.school?.id === school.id) {
@@ -560,7 +560,7 @@ export function enrollAtUniversity(
         ? rng.pick(pickable)
         : allowed[allowed.length - 1];
 
-  if (character.money < uni.tuition) {
+  if (uni.tuition > 0 && character.money < uni.tuition) {
     return { accepted: false, text: `ভর্তি ফি ৳${uni.tuition} দেবার পয়সা পকেটে নাই! আগে ট্যাকা কামা, পরে পড়া!`, tone: 'neutral' };
   }
 

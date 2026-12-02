@@ -34,7 +34,6 @@ export function PauseMenu({
       maxWidth="max-w-sm"
       scrollable={false}
       dataTestId="pause-menu"
-      studColor="yellow"
     >
       <div className="flex flex-col gap-2.5">
         <button

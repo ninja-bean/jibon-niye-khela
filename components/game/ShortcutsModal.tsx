@@ -68,7 +68,6 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
       title="কিবোর্ড শর্টকাট"
       subtitle="মাউস ছাড়াই সারাটা খেলার লাগাম নিজের হাতে!"
       icon={<Keyboard className="size-5" />}
-      studColor="blue"
       footer={
         <div className="flex justify-end">
           <Button variant="secondary" onClick={onClose} autoFocus>

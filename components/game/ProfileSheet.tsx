@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Coins, Keyboard, Palette, Settings, Sliders, X } from 'lucide-react';
 import { Avatar } from '@/components/avatar/Avatar';
 import { WardrobePicker } from '@/components/avatar/WardrobePicker';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { AMBITIONS } from '@/lib/engine/ambitions';
 import { careerTitle } from '@/lib/engine/events/categories/career';
 import type { Asset, Character } from '@/lib/engine/types';
@@ -67,8 +66,6 @@ export function ProfileSheet({
             onKeyDown={trapKeyDown}
             tabIndex={-1}
           >
-            <BrickStuds count={4} color="blue" />
-
             <div className="flex items-center justify-between border-b-2 border-brick-border px-5 py-3.5">
               <h2 className="text-base font-extrabold text-text leading-[1.45]">সম্পূর্ণ জীবনবৃত্তান্ত</h2>
               <button

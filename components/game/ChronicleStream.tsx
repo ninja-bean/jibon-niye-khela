@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Icon } from '@/components/ui/Icon';
 import type { LifeEventLogEntry } from '@/lib/engine/types';
 import { motion as _themeMotion } from '@/lib/theme';
@@ -72,7 +71,6 @@ export function ChronicleStream({
                   isCurrent ? 'bg-brick-yellow text-ink' : 'bg-brick-muted text-text'
                 }`}
               >
-                <BrickStuds count={3} color={isCurrent ? 'yellow' : 'muted'} />
                 বয়স {toBanglaDigits(age)}
               </div>
               <span className="h-[2px] flex-1 bg-brick-border opacity-35" aria-hidden="true" />

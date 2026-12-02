@@ -107,13 +107,6 @@ function buildChibiMiniSvg(hair, outfit) {
 }
 
 function buildHtml(p) {
-  const studs = Array.from({ length: 6 })
-    .map(
-      () =>
-        `<span style="display:block;width:20px;height:10px;border:3px solid #141414;border-bottom:0;border-radius:4px 4px 0 0;background:${p.headerBg};"></span>`,
-    )
-    .join('');
-
   return `<!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -126,19 +119,18 @@ function buildHtml(p) {
   html, body {
     margin: 0; padding: 0; width: 1200px; height: 630px; overflow: hidden;
     font-family: 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif;
-    background-color: #F6F3EA;
-    background-image: radial-gradient(circle, rgba(20, 20, 20, 0.08) 2px, transparent 2px);
+    background-color: #ECEAE4;
+    background-image: radial-gradient(circle, rgba(31, 41, 55, 0.05) 2px, transparent 2px);
     background-size: 22px 22px;
-    color: #141414;
+    color: #1F2937;
     display: flex; align-items: center; justify-content: center;
   }
 </style>
 </head>
 <body>
-  <div style="position:relative;width:1100px;height:540px;background:#FFFFFF;border:4px solid #141414;border-radius:12px;box-shadow:10px 10px 0 #141414;display:flex;flex-direction:column;">
-    <div style="position:absolute;top:-12px;left:32px;display:flex;gap:12px;">${studs}</div>
+  <div style="position:relative;width:1100px;height:540px;background:#F7F6F2;border:3px solid #94A3B8;border-radius:14px;box-shadow:8px 8px 0 rgba(30,41,59,0.16);display:flex;flex-direction:column;">
 
-    <div style="background:${p.headerBg};color:${p.headerInk};border-bottom:4px solid #141414;border-radius:8px 8px 0 0;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="background:${p.headerBg};color:${p.headerInk};border-bottom:3px solid #94A3B8;border-radius:10px 10px 0 0;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;">
       <div style="font-size:28px;font-weight:900;">জীবন নিয়ে খেলা · ${p.title}</div>
       <div style="transform:rotate(-4deg);background:#FACC15;color:#141414;border:3px solid #141414;border-radius:8px;padding:6px 18px;font-size:22px;font-weight:900;box-shadow:4px 4px 0 #141414;">
         ${p.stamp}

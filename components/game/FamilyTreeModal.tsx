@@ -285,7 +285,6 @@ export function FamilyTreeModal({
         }`}
         icon={<GitBranch className="size-5" />}
         maxWidth="max-w-2xl"
-        studColor="blue"
         footer={
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-bold text-text-muted">

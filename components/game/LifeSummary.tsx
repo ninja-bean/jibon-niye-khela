@@ -5,7 +5,6 @@ import { Award, ChevronDown, ChevronUp, Skull } from 'lucide-react';
 import { useState } from 'react';
 import { Avatar } from '@/components/avatar/Avatar';
 import { ShareCardPanel } from '@/components/game/ShareCardPanel';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { evaluateRibbons, RIBBONS } from '@/lib/engine/achievements';
 import { careerTitle } from '@/lib/engine/events/categories/career';
 import { netWorth } from '@/lib/engine/finance';
@@ -57,8 +56,6 @@ export function LifeSummary({ character }: { character: Character }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
     >
-      <BrickStuds count={4} color="red" />
-
       {/* Death Hero Banner */}
       <header className="brick-card-muted flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">

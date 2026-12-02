@@ -5,7 +5,6 @@ import { Check, Dice5, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Avatar } from '@/components/avatar/Avatar';
 import { WardrobePicker } from '@/components/avatar/WardrobePicker';
-import { BrickStuds } from '@/components/ui/BrickStuds';
 import { Button } from '@/components/ui/Button';
 import { religionNamePools } from '@/content/names';
 import { createCharacter } from '@/lib/engine/character';
@@ -194,8 +193,6 @@ export function CustomLifeModal({
             onKeyDown={trapKeyDown}
             tabIndex={-1}
           >
-            <BrickStuds count={4} color="yellow" />
-
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-brick-border px-5 py-3.5">
               <div className="flex items-center gap-3">

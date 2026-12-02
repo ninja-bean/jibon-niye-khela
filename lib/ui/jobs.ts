@@ -15,6 +15,7 @@ export const JOB_LABELS: Record<string, string> = {
   job_sports: 'খেলার মাঠ',
   job_business: 'ব্যবসা-বাণিজ্য',
   job_academic: 'জ্ঞান-শিক্ষা',
+  job_civil: 'বিসিএস / সিভিল সার্ভিস',
 };
 
 /** Always returns a Dhakaiya label; unknown ids degrade to the raw token wrapped in parens. */

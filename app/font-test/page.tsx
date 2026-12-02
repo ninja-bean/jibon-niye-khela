@@ -68,7 +68,7 @@ export default function FontTestPage() {
             জীবন নিয়ে খেলা — ঢাকাইয়া ফন্ট ও যুক্তাক্ষর টেস্ট
           </h1>
 <p className="mt-2 text-base text-zinc-400 font-body">
-            ডিসপ্লে ফন্ট: <span className="font-semibold text-emerald-300 font-display">Baloo Da 2</span> · বডি ফন্ট: <span className="font-semibold text-rose-300 font-body">Hind Siliguri</span>
+            ডিসপ্লে ফন্ট: <span className="font-semibold text-emerald-300 font-display">Noto Sans Bengali</span> · বডি ফন্ট: <span className="font-semibold text-rose-300 font-body">Noto Sans Bengali</span>
           </p>
         </header>
 
@@ -153,7 +153,7 @@ export default function FontTestPage() {
                 </div>
                 {/* Sentence in Display Font */}
                 <div className="mb-2">
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Baloo Da 2 (Display):</span>
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Noto Sans Bengali (Display):</span>
                   <p
                     data-testid={`sentence-display-${index + 1}`}
                     className="text-base sm:text-lg font-bold text-zinc-100 font-display leading-relaxed"
@@ -163,7 +163,7 @@ export default function FontTestPage() {
                 </div>
                 {/* Sentence in Body Font */}
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Hind Siliguri (Body):</span>
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500">Noto Sans Bengali (Body):</span>
                   <p
                     data-testid={`sentence-body-${index + 1}`}
                     className="text-sm sm:text-base font-normal text-zinc-300 font-body leading-relaxed"

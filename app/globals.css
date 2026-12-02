@@ -1,91 +1,105 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-hind), "Hind Siliguri", system-ui, sans-serif;
-  --font-display: var(--font-baloo), "Baloo Da 2", cursive, sans-serif;
+  --font-sans: var(--font-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: var(--font-bengali), "Noto Sans Bengali", system-ui, sans-serif;
 }
 
 .font-display {
-  font-family: var(--font-baloo), "Baloo Da 2", cursive, sans-serif;
+  font-family: var(--font-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  letter-spacing: 0;
 }
 
 .font-body {
-  font-family: var(--font-hind), "Hind Siliguri", system-ui, sans-serif;
+  font-family: var(--font-bengali), "Noto Sans Bengali", system-ui, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.6;
 }
 
-/* Phase 4 cozy tokens: pastel, rounded, and shared by every screen. */
+/* Toy-Block Neo-Brutalist Light Mode (Default) */
 
 :root {
-  /* Base surfaces */
-  --color-background: #fbf3ee;
-  --color-surface: #fff9f5;
-  --color-surface-raised: #f4e8e2;
-  --color-surface-overlay: rgba(91, 74, 70, 0.42);
-  --color-text: #5b4a46;
-  --color-text-muted: #6b5a54;
-  --color-border: rgba(91, 74, 70, 0.14);
+  /* Core Toy-Block Palette */
+  --canvas-bg: #F6F3EA;
+  --brick-surface: #FFFFFF;
+  --brick-muted: #EFECE2;
+  --ink: #141414;
+  --brick-border: #141414;
+  --brick-shadow: #141414;
+  --stud-dot: rgba(20, 20, 20, 0.06);
 
-  /* Core role colors (crimson + steel + gold, fills) */
-  --color-primary: #b04060;
-  --color-on-primary: #fff9f5;
-  --color-secondary: #8b79c8;
-  --color-accent: #d29a28;
+  /* Flat Primary Bricks */
+  --brick-green: #16A34A;
+  --brick-red: #E53935;
+  --brick-yellow: #FACC15;
+  --brick-blue: #2563EB;
+  --brick-purple: #9333EA;
+  --brick-orange: #F97316;
 
-  /* Status / semantic (danger = crimson fill family) */
-  --color-success: #4f9f73;
-  --color-danger: #b23a3b;
-  --color-on-danger: #fff9f5;
-  --color-warning: #a76b27;
-  --color-info: #547fa5;
+  /* Semantic Surfaces & Ink */
+  --color-background: var(--canvas-bg);
+  --color-surface: var(--brick-surface);
+  --color-surface-raised: var(--brick-muted);
+  --color-surface-overlay: rgba(20, 20, 20, 0.56);
+  --color-text: #141414;
+  --color-text-muted: #404040;
+  --color-border: var(--brick-border);
 
-  /* Crimson-as-text and crimson-outline token: the raw crimson fill measures
-   * only 2.58:1 on the dark card, so text strokes use dedicated AA tokens
-   * (light #8c3044 / #a64d56 pass on canvas; dark uses #e59aa1). The light
-   * danger border is a pre-blended 0.6-alpha crimson on white (3.15:1, clear
-   * of the 3:1 non-text line); dark reuses the #e59aa1 text tone. */
-  --color-primary-text: #8c3044;
-  --color-danger-text: #a64d56;
-  --color-danger-border: #d28a91;
+  /* Core Role Colors */
+  --color-primary: var(--brick-green);
+  --color-on-primary: #141414;
+  --color-secondary: var(--brick-blue);
+  --color-accent: var(--brick-yellow);
 
-  /* Event tone tokens — fills */
-  --color-tone-good: #d29a28;
-  --color-tone-bad: #c95f68;
-  --color-tone-neutral: #6e91ae;
-  --color-tone-funny: #8b79c8;
+  /* Status / Semantic */
+  --color-success: var(--brick-green);
+  --color-danger: #B91C1C;
+  --color-on-danger: #FFFFFF;
+  --color-warning: var(--brick-orange);
+  --color-info: var(--brick-blue);
 
-  /* Event tone text variants — the AA passes behind the fill-only gold/crimson.
-   * Light-mode gold-text is #775f0e (e2e axe measured #8a6d14 at 4.49:1, just
-   * under the 4.5 AA line on the #f4f5f7 header blend). */
-  --color-tone-text-good: #805b12;
-  --color-tone-text-bad: #a64d56;
-  --color-tone-text-neutral: #3f637f;
-  --color-tone-text-funny: #65519e;
+  /* WCAG AA+ Text Tokens for colored labels on white/cream surfaces */
+  --color-primary-text: #116932;
+  --color-danger-text: #B91C1C;
+  --color-danger-border: var(--brick-red);
 
-  /* Stat concept colors (bound once, used everywhere — UI-DESIGN.md §1.1) */
-  --color-stat-health: #d96f84;
-  --color-stat-happiness: #6e91ae;
-  --color-stat-smarts: #8b79c8;
-  --color-stat-looks: #d29a28;
+  /* Event Tone Fills */
+  --color-tone-good: var(--brick-green);
+  --color-tone-bad: var(--brick-red);
+  --color-tone-neutral: var(--brick-blue);
+  --color-tone-funny: var(--brick-purple);
+
+  /* Event Tone Text Variants (4.5:1+ on light surfaces) */
+  --color-tone-text-good: #116932;
+  --color-tone-text-bad: #B91C1C;
+  --color-tone-text-neutral: #1D4ED8;
+  --color-tone-text-funny: #7E22CE;
+
+  /* Stat Concept Colors */
+  --color-stat-health: var(--brick-red);
+  --color-stat-happiness: var(--brick-yellow);
+  --color-stat-smarts: var(--brick-blue);
+  --color-stat-looks: var(--brick-purple);
 
   /* Wealth */
-  --color-wealth: #d29a28;
-  --color-wealth-text: #805b12;
+  --color-wealth: var(--brick-yellow);
+  --color-wealth-text: #854D0E;
 
-  /* Family-tree node colors (role-bound fills) */
-  --color-tree-self: #d96f84;
-  --color-tree-mother: #8b79c8;
-  --color-tree-father: #d29a28;
-  --color-tree-grandparent: #9b8b85;
-  --color-tree-sibling: #79b99a;
-  --color-tree-spouse: #6e91ae;
-  --color-tree-child: #e3a85f;
-  --color-tree-deceased: #9b8b85;
-  --color-tree-text-on-fill: #191524;
-  --color-tree-stroke: #fff9f5;
-  --color-tree-selected: #a76b27;
-  --color-tree-edge: #9b8b85;
+  /* Family-Tree Node Colors */
+  --color-tree-self: #22C55E;
+  --color-tree-mother: #C084FC;
+  --color-tree-father: #FACC15;
+  --color-tree-grandparent: #D6D3C9;
+  --color-tree-sibling: #60A5FA;
+  --color-tree-spouse: #F97316;
+  --color-tree-child: #FB7185;
+  --color-tree-deceased: #A8A29E;
+  --color-tree-text-on-fill: #141414;
+  --color-tree-stroke: #141414;
+  --color-tree-selected: var(--brick-blue);
+  --color-tree-edge: #404040;
 
-  /* Spacing scale (8px base, UI-DESIGN.md §1.3) */
+  /* Spacing scale */
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
   --space-md: 1rem;
@@ -93,85 +107,114 @@
   --space-xl: 2.5rem;
   --space-2xl: 4rem;
 
-  /* Cozy surfaces use the 16-24px radius range from ui-ux-guide.md. */
-  --radius-sm: 0.75rem;
-  --radius-md: 1rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
+  /* Crisp 8px Brick Geometry */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
   --radius-full: 9999px;
 
-  /* Shadows — flat design: hairline borders carry hierarchy; only the
-   * Interaction Overlay card earns a real shadow (UI-DESIGN.md §1.3/§2.3). */
-  --shadow-sm: 0 1px 0 0 rgb(0 0 0 / 0.04);
-  --shadow-overlay: 0 12px 40px -8px rgb(0 0 0 / 0.32);
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.2);
+  /* Hard Offset Offset Shadows (Zero Blur) */
+  --shadow-sm: 3px 3px 0 var(--brick-shadow);
+  --shadow-card: 4px 4px 0 var(--brick-shadow);
+  --shadow-overlay: 6px 6px 0 var(--brick-shadow);
+  --shadow-lg: 4px 4px 0 var(--brick-shadow);
 }
 
-/* Dark mode — deep warm plum/navy per ui-ux-guide.md §2.3. */
+/* Toy-Block Neo-Brutalist Dark Mode */
 
 [data-theme='dark'] {
-  --color-background: #2e2438;
-  --color-surface: #3a2e46;
-  --color-surface-raised: #463655;
-  --color-surface-overlay: rgba(10, 6, 16, 0.68);
-  --color-text: #ece1d6;
-  --color-text-muted: #b3a3ad;
-  --color-border: rgba(236, 225, 214, 0.16);
+  --canvas-bg: #121417;
+  --brick-surface: #1C2026;
+  --brick-muted: #262B33;
+  --ink: #141414;
+  --brick-border: #525B6B;
+  --brick-shadow: #050507;
+  --stud-dot: rgba(255, 255, 255, 0.06);
 
-  --color-primary: #dd8496;
-  --color-on-primary: #2e2438;
-  --color-secondary: #a49ad8;
-  --color-accent: #dcab4a;
+  --brick-green: #22C55E;
+  --brick-red: #EF4444;
+  --brick-yellow: #FACC15;
+  --brick-blue: #2563EB;
+  --brick-purple: #9333EA;
+  --brick-orange: #FB923C;
 
-  --color-success: #7fc79a;
-  --color-danger: #d9828c;
-  --color-on-danger: #2e2438;
-  --color-warning: #d29a4a;
-  --color-info: #7ea9c9;
+  --color-background: var(--canvas-bg);
+  --color-surface: var(--brick-surface);
+  --color-surface-raised: var(--brick-muted);
+  --color-surface-overlay: rgba(5, 5, 7, 0.78);
+  --color-text: #F5F2EB;
+  --color-text-muted: #B8B5AD;
+  --color-border: var(--brick-border);
 
-  --color-primary-text: #f2c8d3;
-  --color-danger-text: #e59aa1;
-  --color-danger-border: #c96a73;
+  --color-primary: #22C55E;
+  --color-on-primary: #09140D;
+  --color-secondary: #3B82F6;
+  --color-accent: #FACC15;
 
-  --color-tone-good: #dcab4a;
-  --color-tone-bad: #cf6f78;
-  --color-tone-neutral: #7ea9c9;
-  --color-tone-funny: #a49ad8;
+  --color-success: #22C55E;
+  --color-danger: #DC2626;
+  --color-on-danger: #FFFFFF;
+  --color-warning: #FB923C;
+  --color-info: #60A5FA;
 
-  --color-tone-text-good: #eccb76;
-  --color-tone-text-bad: #e59aa1;
-  --color-tone-text-neutral: #a9cbe4;
-  --color-tone-text-funny: #c4b6ea;
+  --color-primary-text: #4ADE80;
+  --color-danger-text: #FCA5A5;
+  --color-danger-border: #F87171;
 
-  --color-stat-health: #e08a9e;
-  --color-stat-happiness: #7ea9c9;
-  --color-stat-smarts: #a49ad8;
-  --color-stat-looks: #dcab4a;
+  --color-tone-good: #22C55E;
+  --color-tone-bad: #EF4444;
+  --color-tone-neutral: #60A5FA;
+  --color-tone-funny: #C084FC;
 
-  --color-wealth: #dcab4a;
-  --color-wealth-text: #eccb76;
+  --color-tone-text-good: #4ADE80;
+  --color-tone-text-bad: #FCA5A5;
+  --color-tone-text-neutral: #93C5FD;
+  --color-tone-text-funny: #D8B4FE;
 
-  --color-tree-self: #dd8496;
-  --color-tree-mother: #a49ad8;
-  --color-tree-father: #dcab4a;
-  --color-tree-grandparent: #9b8b85;
-  --color-tree-sibling: #7fc79a;
-  --color-tree-spouse: #7ea9c9;
-  --color-tree-child: #e3a85f;
-  --color-tree-deceased: #9b8b85;
-  --color-tree-text-on-fill: #191524;
-  --color-tree-stroke: #2e2438;
-  --color-tree-selected: #d29a4a;
-  --color-tree-edge: #9b8b85;
+  --color-stat-health: #EF4444;
+  --color-stat-happiness: #FACC15;
+  --color-stat-smarts: #3B82F6;
+  --color-stat-looks: #A855F7;
 
-  --shadow-sm: 0 1px 0 0 rgb(0 0 0 / 0.2);
-  --shadow-overlay: 0 12px 40px -8px rgb(0 0 0 / 0.55);
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.45);
+  --color-wealth: #FACC15;
+  --color-wealth-text: #FDE047;
+
+  --color-tree-self: #22C55E;
+  --color-tree-mother: #C084FC;
+  --color-tree-father: #FACC15;
+  --color-tree-grandparent: #94A3B8;
+  --color-tree-sibling: #60A5FA;
+  --color-tree-spouse: #FB923C;
+  --color-tree-child: #FB7185;
+  --color-tree-deceased: #64748B;
+  --color-tree-text-on-fill: #141414;
+  --color-tree-stroke: #141414;
+  --color-tree-selected: #60A5FA;
+  --color-tree-edge: #94A3B8;
+
+  --shadow-sm: 3px 3px 0 var(--brick-shadow);
+  --shadow-card: 4px 4px 0 var(--brick-shadow);
+  --shadow-overlay: 6px 6px 0 var(--brick-shadow);
+  --shadow-lg: 4px 4px 0 var(--brick-shadow);
 }
 
 @theme inline {
+  --color-canvas-bg: var(--canvas-bg);
+  --color-brick-surface: var(--brick-surface);
+  --color-brick-muted: var(--brick-muted);
+  --color-ink: var(--ink);
+  --color-brick-border: var(--brick-border);
+  --color-brick-shadow: var(--brick-shadow);
+  --color-brick-green: var(--brick-green);
+  --color-brick-red: var(--brick-red);
+  --color-brick-yellow: var(--brick-yellow);
+  --color-brick-blue: var(--brick-blue);
+  --color-brick-purple: var(--brick-purple);
+  --color-brick-orange: var(--brick-orange);
+
   --color-background: var(--color-background);
   --color-surface: var(--color-surface);
   --color-surface-raised: var(--color-surface-raised);
@@ -238,21 +281,131 @@ body {
 
 body {
   margin: 0;
-  background: var(--color-background);
+  background-color: var(--canvas-bg);
   color: var(--color-text);
-  font-family: var(--font-hind), "Hind Siliguri", ui-sans-serif, sans-serif;
+  font-family: var(--font-bengali), "Noto Sans Bengali", ui-sans-serif, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/*
- * Global accessibility / reduced-motion fallback (AGENT.md §8).
- * When the OS requests reduced motion, kill high-impact animation classes and
- * CSS keyframe animations. Framer Motion is separately handled in-app via the
- * Settings toggle + this media query hook.
- */
-@media (prefers-reduced-motion: reduce) {
+/* Toy-Block Neo-Brutalist Components inside @layer components so Tailwind utility classes (bg-brick-yellow, text-ink, etc.) take precedence cleanly */
+@layer components {
+  .toy-baseplate {
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(circle, var(--stud-dot) 2px, transparent 2px);
+    background-size: 20px 20px;
+  }
 
+  .brick-card {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    background-color: var(--brick-surface);
+    box-shadow: 4px 4px 0 var(--brick-shadow);
+  }
+
+  .brick-card-sm {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    background-color: var(--brick-surface);
+    box-shadow: 3px 3px 0 var(--brick-shadow);
+  }
+
+  .brick-card-muted {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    background-color: var(--brick-muted);
+    box-shadow: 3px 3px 0 var(--brick-shadow);
+  }
+
+  .brick-modal {
+    border: 3px solid var(--brick-border);
+    border-radius: 8px;
+    background-color: var(--brick-surface);
+    box-shadow: 6px 6px 0 var(--brick-shadow);
+  }
+
+  .brick-input {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    background-color: var(--brick-surface);
+    color: var(--color-text);
+  }
+
+  .brick-badge {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    line-height: 1.45;
+  }
+
+  .brick-btn {
+    border: 2px solid var(--brick-border);
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--brick-shadow);
+    transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+  }
+
+  .brick-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--brick-shadow);
+  }
+
+  .brick-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--brick-shadow);
+  }
+
+  .brick-btn:focus-visible {
+    outline: 2px solid var(--brick-blue);
+    outline-offset: 2px;
+  }
+
+  .brick-btn-lg {
+    border: 3px solid var(--brick-border);
+    border-radius: 8px;
+    box-shadow: 4px 4px 0 var(--brick-shadow);
+    transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+  }
+
+  .brick-btn-lg:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--brick-shadow);
+  }
+
+  .brick-btn-lg:active:not(:disabled) {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--brick-shadow);
+  }
+
+  .brick-btn-lg:focus-visible {
+    outline: 2px solid var(--brick-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Keep Bengali conjuncts intact across tracking utilities */
+[lang="bn"] {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+[lang="bn"] .tracking-tight,
+[lang="bn"] .tracking-normal,
+[lang="bn"] .tracking-wide,
+[lang="bn"] .tracking-wider,
+[lang="bn"] .tracking-widest {
+  letter-spacing: 0 !important;
+}
+
+[lang="bn"] .font-mono {
+  font-family: var(--font-bengali), "Noto Sans Bengali", ui-sans-serif, sans-serif;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reduced motion suppression */
+@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
@@ -261,9 +414,15 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .brick-btn:hover:not(:disabled),
+  .brick-btn:active:not(:disabled),
+  .brick-btn-lg:hover:not(:disabled),
+  .brick-btn-lg:active:not(:disabled) {
+    transform: none !important;
+  }
 }
 
-/* Same hard override when the player forces "Reduced" in Settings. */
 [data-reduced-motion='true'] *,
 [data-reduced-motion='true'] *::before,
 [data-reduced-motion='true'] *::after {
@@ -273,7 +432,14 @@ body {
   scroll-behavior: auto !important;
 }
 
-/* Ultra-slim dark glass scrollbars & scrollbar-none utilities */
+[data-reduced-motion='true'] .brick-btn:hover:not(:disabled),
+[data-reduced-motion='true'] .brick-btn:active:not(:disabled),
+[data-reduced-motion='true'] .brick-btn-lg:hover:not(:disabled),
+[data-reduced-motion='true'] .brick-btn-lg:active:not(:disabled) {
+  transform: none !important;
+}
+
+/* 4px Slim Crisp Brick Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -284,12 +450,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 9999px;
+  background: color-mix(in srgb, var(--brick-border) 28%, transparent);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--brick-border) 55%, transparent);
 }
 
 .scrollbar-none {
@@ -301,47 +467,37 @@ body {
   display: none;
 }
 
-.custom-scrollbar::-webkit-scrollbar {
+.brick-scroll::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar,
+.scrollbar-cozy::-webkit-scrollbar,
+.stream-scroll::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
+.brick-scroll::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track,
+.scrollbar-cozy::-webkit-scrollbar-track,
+.stream-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* Cozy thin scrollbar for bounded lists (e.g. আত্মীয়স্বজন rail) */
-.scrollbar-cozy {
-  scrollbar-width: thin;
-  scrollbar-color: #d6d3d1 transparent;
+.brick-scroll::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb,
+.scrollbar-cozy::-webkit-scrollbar-thumb,
+.stream-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--brick-border) 35%, transparent);
+  border-radius: 4px;
 }
 
-.scrollbar-cozy::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.brick-scroll::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover,
+.scrollbar-cozy::-webkit-scrollbar-thumb:hover,
+.stream-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--brick-border) 65%, transparent);
 }
 
-.scrollbar-cozy::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.scrollbar-cozy::-webkit-scrollbar-thumb {
-  background: #d6d3d1;
-  border-radius: 9999px;
-}
-
-.scrollbar-cozy::-webkit-scrollbar-thumb:hover {
-  background: #a8a29e;
-}
-
-/* While any aria-modal popup is up, dashboard panels behind it go fully
-   neutral: no :hover glow, no click targets, no focus rings bleeding
-   through the scrim (belt-and-braces alongside the inert wrapper). */
+/* Background stays non-interactive behind open modals */
 body:has([aria-modal='true']) [data-game-background='true'] {
   pointer-events: none;
 }
@@ -352,43 +508,47 @@ body:has([aria-modal='true']) [data-game-background='true'] {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border-radius: 0.875rem;
+  border-radius: 8px;
+  border: 2px solid var(--brick-border);
+  box-shadow: 3px 3px 0 var(--brick-shadow);
   padding: 0.5rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.45;
   white-space: nowrap;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  transition: background-color 110ms ease, box-shadow 110ms ease, transform 110ms ease;
 }
 
 .game-action:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--brick-blue);
   outline-offset: 2px;
 }
 
 .game-action:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--brick-shadow);
+}
+
+.game-action:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--brick-shadow);
 }
 
 .game-action-primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 4px 12px rgb(169 79 100 / 0.2);
 }
 
 .game-action-secondary {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--brick-surface);
   color: var(--color-text);
 }
 
 .game-action-secondary:hover:not(:disabled) {
-  background: var(--color-surface-raised);
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  background: var(--brick-muted);
 }
 
 .game-action-danger {
-  border: 1px solid color-mix(in srgb, var(--color-danger) 30%, transparent);
-  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
-  color: var(--color-danger-text);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
 }

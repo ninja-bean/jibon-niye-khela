@@ -1,19 +1,20 @@
 import Link from 'next/link';
-import { LazyVideo } from './LazyVideo';
-import { PlayCtaLink } from './PlayCtaLink';
 import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Flame,
+  Heart,
   Play,
+  Scroll,
   Sliders,
   Sparkles,
-  Heart,
-  Scroll,
-  Zap,
-  CheckCircle2,
   Users,
-  ArrowRight,
-  Flame,
-  Award,
+  Zap,
 } from 'lucide-react';
+import { BrickStuds } from '@/components/ui/BrickStuds';
+import { LazyVideo } from './LazyVideo';
+import { PlayCtaLink } from './PlayCtaLink';
 
 export function LandingPage() {
   const tags = [
@@ -28,87 +29,80 @@ export function LandingPage() {
     {
       title: 'প্রতিটা জীবন এক একটা মাইঙ্কা চিপা',
       description:
-        'বয়স, স্ট্যাট, বউয়ের রাগ, আগের করা সব বাঁশ আর ভাগ্যের উপর ভিত্তি করে নতুন নতুন ঢাকাইয়া গ্যাঞ্জাম সামলাও। নিজের পছন্দমতো কাস্টম লাইফ বানাইয়াও নামতে পারো।',
+        'বয়স, স্ট্যাট, সঙ্গীর রাগ, আগের করা সব বাঁশ আর ভাগ্যের উপর ভিত্তি করে নতুন নতুন ঢাকাইয়া গ্যাঞ্জাম সামলাও। নিজের পছন্দমতো কাস্টম লাইফ বানাইয়াও নামতে পারো।',
       icon: Sparkles,
-      badge: 'অনিশ্চিত প্যারা',
+      bg: 'bg-brick-yellow',
     },
     {
       title: 'লাইভ স্ট্যাট, চান্দি গরম করা ফিডব্যাক',
       description:
         'স্বাস্থ্য, সুখ, বুদ্ধি, চেহারা, পকেটের ট্যাকা আর সম্পর্কের হালচাল দেখেই বুঝবা জিন্দেগি কী জিনিস—সাথে জোস অ্যানিমেশন আর সাউন্ড ইফেক্ট।',
       icon: Zap,
-      badge: 'আগুন ফিডব্যাক',
+      bg: 'bg-brick-green',
     },
     {
       title: '১০০% ফ্রি, কোনো ভেজাল নাই, নো সাইন-আপ',
       description:
-        'কোনো রেজিস্ট্রেশন বা পে-ওয়াল ছাড়াই ডাইরেক্ট ব্রাউজারে খেলো। ইন্টারনেট ফুরড়ায় গেলে লোকাল ফলব্যাক ইভেন্ট দিয়া খেলা চালাইতে পারবা।',
+        'কোনো রেজিস্ট্রেশন বা পে-ওয়াল ছাড়াই ডাইরেক্ট ব্রাউজারে খেলো। ইন্টারনেট ফুরায়া গেলে অফলাইন ইভেন্ট দিয়া খেলা চালাইতে পারবা।',
       icon: CheckCircle2,
-      badge: 'খাঁটি উন্মুক্ত',
+      bg: 'bg-brick-blue text-white',
     },
   ];
 
   const pillars = [
     {
-      title: 'পড়াশোনা, কামকাজ & পকেটের বাতাস',
-      desc: 'ভার্সিটিতে চিপায় পইড়ো না, জবের ইন্টারভিউতে ফাপড় দিও, মাস শেষে স্যালারি পাইয়া কাচ্চি খামোখা উড়াইয়া দাও।',
+      title: 'পড়াশোনা, কামকাজ ও পকেটের বাতাস',
+      desc: 'ভার্সিটিতে চিপায় পইড়ো না, জবের ইন্টারভিউতে ফাপড় দিও, মাস শেষে স্যালারি পাইয়া কাচ্চি খামোখা উড়াইয়া দাও।',
       icon: Scroll,
+      tile: 'bg-brick-blue text-white',
     },
     {
-      title: 'পিরিত, ওয়াইফি & ফ্যামিলির গ্যাঞ্জাম',
-      desc: 'প্রেমিকার লগে লেকে ডেটিং করো, বিয়া বইসা কাবিনের প্যারা খাও, শাশুড়ির ঝাড়ি সামলাও আর ফ্যামিলির অশান্তি উপভোগ করো।',
+      title: 'পিরিত, সঙ্গী ও ফ্যামিলির গ্যাঞ্জাম',
+      desc: 'প্রিয়জনের লগে লেকে ডেটিং করো, বিয়া বইসা কাবিনের প্যারা খাও, বিয়ের বাড়ির ঝাড়ি সামলাও আর ফ্যামিলির অশান্তি উপভোগ করো।',
       icon: Heart,
+      tile: 'bg-brick-purple text-white',
     },
     {
-      title: 'বংশরক্ষা & জেনারেশনাল বাঁশ',
-      desc: 'ফ্যামিলি ট্রি বানাও, নাতি-পুতিদের ভিউ দ্যাখো, আর লাইফ শেষ হইলে তোমার অযোগ্য উত্তরাধিকারী নিয়া পরের প্যারা শুরু করো।',
+      title: 'বংশরক্ষা ও জেনারেশনাল বাঁশ',
+      desc: 'ফ্যামিলি ট্রি বানাও, নাতি-নাতনিদের ভিউ দ্যাখো, আর লাইফ শেষ হইলে তোমার উত্তরাধিকারী নিয়া পরের প্যারা শুরু করো।',
       icon: Users,
+      tile: 'bg-brick-green text-ink',
     },
     {
-      title: 'খাঁটি ঢাকাইয়া ঘটনা & ডিসগাস্টিং চিল',
-      desc: 'শৈশব থিকা বুড়া বয়স পর্যন্ত পদে পদে বাঁশ খাও। জেনারেটিভ এআই দিয়া নতুন নতুন কিসসা বানাও, আর অফলাইনে ফলব্যাক দিয়া জিন্দেগি চিল রাখো।',
+      title: 'খাঁটি ঢাকাইয়া ঘটনা ও দমফাটা হাসি',
+      desc: 'শৈশব থিকা বুড়া বয়স পর্যন্ত পদে পদে বাঁশ খাও। গল্পের নতুন বাঁকে নিত্যনতুন কিসসা দেখো, আর সোশ্যাল মিডিয়ায় কার্ড শেয়ার করো।',
       icon: Sparkles,
+      tile: 'bg-brick-yellow text-ink',
     },
   ];
 
   return (
-    <div className="relative min-h-screen w-full bg-[#fbf3ee] text-zinc-900 font-sans selection:bg-rose-500/30 selection:text-rose-900 overflow-x-hidden">
-      {/* Background ambient lighting accents */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-40 left-1/4 size-[700px] rounded-full bg-rose-400/[0.18] blur-[150px]" />
-        <div className="absolute top-1/2 -right-32 size-[600px] rounded-full bg-amber-300/[0.25] blur-[160px]" />
-        <div className="absolute -bottom-40 left-1/3 size-[650px] rounded-full bg-emerald-300/[0.2] blur-[150px]" />
-      </div>
-
-      {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#fbf3ee]/85 backdrop-blur-xl">
+    <div className="toy-baseplate relative min-h-screen w-full text-text font-sans overflow-x-clip">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 border-b-2 border-brick-border bg-brick-surface">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rounded-lg p-1"
+            className="flex items-center gap-3 rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick-blue"
           >
-            <div className="flex size-9 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 group-hover:scale-105 transition-transform duration-200 shadow-[0_0_15px_rgba(244,63,94,0.2)]">
-              <Heart className="size-5" />
+            <div className="flex size-10 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
+              <Heart className="size-5 fill-current" />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-black uppercase tracking-wider text-zinc-900 group-hover:text-rose-700 transition-colors">
-                Jibon Niye Khela
-              </span>
-              <span className="text-[10px] uppercase font-mono tracking-widest text-zinc-600">
-                ঢাকাইয়া লাইফ সিম
-              </span>
+              <span className="text-sm font-black text-text">জীবন নিয়ে খেলা</span>
+              <span className="text-xs font-bold text-text-muted">ঢাকাইয়া লাইফ সিম</span>
             </div>
           </Link>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-zinc-300/70 bg-white/70 px-3 py-1 text-[11px] font-medium text-zinc-700">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="brick-badge hidden sm:inline-flex items-center gap-1.5 bg-brick-muted px-3 py-1 text-xs font-extrabold text-text">
+              <span className="size-2 rounded-[2px] border border-brick-border bg-brick-green" />
               ১০০% ফ্রি ব্রাউজারে
             </span>
             <PlayCtaLink
               href="/play?start=1"
               testId="header-play-btn"
-              className="inline-flex items-center gap-2 rounded-xl bg-danger hover:brightness-110 border-b-2 border-b-black/40 active:border-b-0 active:translate-y-0.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-danger shadow-md shadow-danger/30 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text"
+              className="brick-btn inline-flex items-center gap-2 bg-brick-green px-4 py-2 text-xs font-black text-ink"
             >
               <Play className="size-3.5 fill-current" />
               <span>এখনই খেলো</span>
@@ -117,154 +111,139 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Main Container */}
       <main className="relative z-10">
-        {/* 1. HERO SECTION (Above the Fold) */}
+        {/* HERO SECTION */}
         <section
           aria-labelledby="hero-heading"
-          className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8 lg:pt-24"
+          className="relative mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8"
         >
           <div className="flex flex-col items-center text-center">
-            {/* Top Pill Announcement */}
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-xs font-medium text-rose-800 shadow-[0_0_20px_rgba(244,63,94,0.12)]">
-              <Flame className="size-3.5 text-rose-700" />
+            <div className="brick-badge mb-5 inline-flex items-center gap-2 bg-brick-yellow px-4 py-1.5 text-xs font-black text-ink">
+              <Flame className="size-4" />
               <span>চান্দি গরম করা ঢাকাইয়া লাইফ সিমুলেশন</span>
             </div>
 
-            {/* Headline */}
             <h1
               id="hero-heading"
-              className="text-4xl font-extrabold tracking-tight text-zinc-900 sm:text-6xl lg:text-7xl max-w-4xl leading-[1.1]"
+              className="max-w-4xl text-4xl font-black text-text sm:text-6xl lg:text-7xl leading-[1.2]"
             >
-              পয়দা হও। বাঁশ খাও। আবার মরো। <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-700 via-amber-600 to-rose-700">
-                Jibon Niye Khela
+              পয়দা হও। বাঁশ খাও। আবার মরো।{' '}
+              <span className="inline-block rounded-lg border-[3px] border-brick-border bg-brick-green px-3 py-0.5 text-ink shadow-[4px_4px_0_var(--brick-shadow)]">
+                জীবন নিয়ে খেলা
               </span>
             </h1>
 
-            {/* Hook Line */}
-            <p className="mt-6 max-w-2xl text-base sm:text-lg text-zinc-700 font-normal leading-relaxed">
-              একদম খাঁটি পুরান ঢাকার ফ্লেভারে ভরা লাইফ সিম। পড়াশোনা, ট্যাকা-পয়সার অভাব, প্রেমিকার গ্যাঞ্জাম আর জিন্দেগির সব প্যারার মুখোমুখি হইতে নামিয়া পড়ো!
+            <p className="mt-6 max-w-2xl text-base sm:text-lg font-medium text-text-muted leading-[1.6]">
+              একদম খাঁটি পুরান ঢাকার ফ্লেভারে ভরা লাইফ সিম। পড়াশোনা, ট্যাকা-পয়সার অভাব, প্রেমের গ্যাঞ্জাম আর জিন্দেগির সব প্যারার মুখোমুখি হইতে নামিয়া পড়ো!
             </p>
 
-            {/* Call to Actions */}
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-md">
+            <div className="mt-8 flex w-full max-w-md flex-col items-center justify-center gap-4 sm:flex-row">
               <PlayCtaLink
                 href="/play?start=1"
                 testId="new-game"
-                className="group relative flex w-full sm:w-auto items-center justify-center gap-3 rounded-2xl bg-danger hover:brightness-110 border-b-4 border-b-black/40 active:border-b-0 active:translate-y-1 px-8 py-4 text-sm font-bold uppercase tracking-widest text-on-danger shadow-xl shadow-danger/30 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text"
+                className="brick-btn-lg relative flex w-full sm:w-auto items-center justify-center gap-3 bg-brick-green px-8 py-4 text-sm font-black text-ink"
               >
-                <Play className="size-4 fill-current transition-transform group-hover:scale-110" />
-                <span>মামা, এখনই খেলো</span>
-                <ArrowRight className="size-4 opacity-70 group-hover:translate-x-1 transition-transform" />
+                <BrickStuds count={4} color="green" align="center" />
+                <Play className="size-4 fill-current" />
+                <span>শোন, এখনই খেলো</span>
+                <ArrowRight className="size-4" />
               </PlayCtaLink>
 
               <Link
                 href="/play?custom=1"
                 data-testid="open-custom-life-btn"
-                className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-zinc-300 bg-white/70 hover:bg-white px-6 py-4 text-sm font-semibold tracking-wider text-zinc-700 hover:text-zinc-900 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="brick-btn flex w-full sm:w-auto items-center justify-center gap-2 bg-brick-yellow px-6 py-4 text-sm font-black text-ink"
               >
-                <Sliders className="size-4 text-zinc-600" />
+                <Sliders className="size-4" />
                 <span>কাস্টম বাঁশ (লাইফ)</span>
               </Link>
             </div>
 
-            {/* Trust Badges */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-600">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-bold text-text-muted">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-600" /> সাইন-আপ করার ল্যাঁচানি নাই
+                <CheckCircle2 className="size-4 text-primary-text" /> সাইন-আপ করার ঝামেলা নাই
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-600" /> মাগনা ফ্রি একদম
+                <CheckCircle2 className="size-4 text-primary-text" /> একদম ফ্রি
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-emerald-600" /> কোনো ফালতু অ্যাড নাই
+                <CheckCircle2 className="size-4 text-primary-text" /> কোনো ফালতু অ্যাড নাই
               </span>
             </div>
 
-            {/* Atmospheric Visual Showcase (Real Reskinned UI Frame) */}
-            <div className="mt-14 w-full max-w-5xl rounded-2xl border border-zinc-300/70 bg-white/75 p-2 sm:p-4 shadow-2xl backdrop-blur-2xl ring-1 ring-zinc-300/40">
-              <div className="flex items-center justify-between border-b border-zinc-200 pb-3 mb-3 px-2">
+            {/* Toy-Block Mock Preview Frame */}
+            <div className="brick-modal relative mt-14 w-full max-w-5xl bg-brick-surface p-3 sm:p-5 text-left">
+              <BrickStuds count={6} color="yellow" />
+              <div className="mb-3 flex items-center justify-between border-b-2 border-brick-border pb-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="size-3 rounded-full bg-rose-500/80" />
-                  <div className="size-3 rounded-full bg-amber-500/80" />
-                  <div className="size-3 rounded-full bg-emerald-500/80" />
+                  <div className="size-3.5 rounded-[4px] border-2 border-brick-border bg-brick-red" />
+                  <div className="size-3.5 rounded-[4px] border-2 border-brick-border bg-brick-yellow" />
+                  <div className="size-3.5 rounded-[4px] border-2 border-brick-border bg-brick-green" />
                 </div>
-                <div className="rounded-md border border-zinc-300 bg-white px-4 py-1 text-[11px] font-mono text-zinc-600">
-                  jibonniyekhela.app / chronicle
+                <div className="brick-badge bg-brick-muted px-3 py-0.5 text-xs font-bold text-text">
+                  jibon-niye-khela / play
                 </div>
-                <div className="w-12" />
+                <div className="w-10" />
               </div>
 
-              {/* Realistic Hero Visual / UI Snapshot */}
-              <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 shadow-inner">
-                {/* Visual mockup of the game dashboard */}
-                <div className="absolute inset-0 flex flex-col p-4 sm:p-6 justify-between select-none">
-                  {/* Mock Header */}
-                  <div className="flex items-center justify-between border-b border-zinc-200 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-center justify-center text-amber-700">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-12 items-stretch">
+                <div className="hidden md:flex md:col-span-3 flex-col justify-between rounded-lg border-2 border-brick-border bg-brick-muted p-4">
+                  <div>
+                    <div className="flex items-center gap-2.5 border-b-2 border-brick-border pb-3">
+                      <div className="flex size-10 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
                         <Award className="size-5" />
                       </div>
-                      <div className="text-left">
-                        <div className="text-sm font-bold text-zinc-900">মকবুল হোসেন</div>
-                        <div className="text-xs text-zinc-600 font-mono">বয়স ২৪ • বেকার ও ফাপড়বাজ</div>
+                      <div>
+                        <div className="text-sm font-black text-text">মকবুল হোসেন</div>
+                        <div className="text-xs font-bold text-text-muted">বয়স ২৪ · ফাপড়বাজ</div>
                       </div>
                     </div>
-                    <div className="hidden sm:flex items-center gap-4 text-xs font-mono">
-                      <span className="text-rose-700 font-bold">স্বাস্থ্য ৫০%</span>
-                      <span className="text-sky-700 font-bold">দিল খুশ ৩০%</span>
-                      <span className="text-amber-700 font-bold">ঘিলু ১০%</span>
-                      <span className="text-yellow-800 font-bold">ফুটানি ২০%</span>
-                    </div>
-                  </div>
-
-                  {/* Mock Center Event & Stats */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 my-auto items-center">
-                    <div className="hidden md:block col-span-3 rounded-xl border border-zinc-200 bg-white p-4 text-left">
-                      <div className="text-[10px] uppercase font-mono text-zinc-600">স্ট্যাট</div>
-                      <div className="mt-3 space-y-2 text-xs">
-                        <div className="flex justify-between text-zinc-700"><span>মগজের ঘিলু</span><span className="text-amber-700 font-bold">10</span></div>
-                        <div className="w-full bg-zinc-200 h-1.5 rounded-full"><div className="bg-amber-500 h-1.5 rounded-full w-[10%]" /></div>
-                        <div className="flex justify-between text-zinc-700"><span>আলগা ভাব</span><span className="text-amber-700 font-bold">90</span></div>
-                        <div className="w-full bg-zinc-200 h-1.5 rounded-full"><div className="bg-amber-500 h-1.5 rounded-full w-[90%]" /></div>
+                    <div className="mt-3 space-y-2 text-xs font-extrabold">
+                      <div className="flex justify-between">
+                        <span>মগজের ঘিলু</span>
+                        <span>১০%</span>
                       </div>
-                    </div>
-
-                    <div className="col-span-1 md:col-span-6 rounded-2xl border border-rose-500/30 bg-white p-5 sm:p-6 text-center shadow-2xl">
-                      <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-700 mb-3">
-                        <Sparkles className="size-3.5" />
-                        <span>আজকের মাইঙ্কা চিপা</span>
+                      <div className="h-2.5 w-full overflow-hidden rounded-[4px] border-2 border-brick-border bg-brick-surface">
+                        <div className="h-full w-[10%] bg-brick-blue" />
                       </div>
-                      <h2 className="text-base sm:text-lg font-bold text-zinc-900">
-                        পকেটে নাই একখান ট্যাকা, এদিকে ওয়াইফি কইতাছে কাচ্চি খাওয়াইতে! তুমি এখন কী করবা?
-                      </h2>
-                      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold">
-                        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-zinc-700">
-                          [১] দোস্তর থিকা ধার করা (-ট্যাকা, +রোমিও গিরি)
-                        </div>
-                        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-zinc-700">
-                          [২] ইমোশনাল কবিতা লেখা (+ফাপড়, +শান্তি)
-                        </div>
+                      <div className="flex justify-between">
+                        <span>আলগা ভাব</span>
+                        <span>৯০%</span>
                       </div>
-                    </div>
-
-                    <div className="hidden md:block col-span-3 rounded-xl border border-zinc-200 bg-white p-4 text-left">
-                      <div className="text-[10px] uppercase font-mono text-zinc-600">সংসার & গ্যাঞ্জাম</div>
-                      <div className="mt-3 text-xs text-zinc-700 space-y-1.5">
-                        <div>পেশা: <span className="text-zinc-900 font-semibold">ফেলুদা</span></div>
-                        <div>ওয়াইফি: <span className="text-rose-700 font-semibold">লাল বাত্তি</span></div>
-                        <div>অবস্থা: <span className="text-amber-700 font-semibold">ফকির</span></div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-[4px] border-2 border-brick-border bg-brick-surface">
+                        <div className="h-full w-[90%] bg-brick-yellow" />
                       </div>
                     </div>
                   </div>
+                  <div className="mt-3 rounded-lg border-2 border-brick-border bg-brick-green px-3 py-2 text-center text-xs font-black text-ink">
+                    বয়স বাড়াও (+১ বছর)
+                  </div>
+                </div>
 
-                  {/* Mock Controls */}
-                  <div className="flex items-center justify-between border-t border-zinc-200 pt-3">
-                    <span className="text-[11px] text-zinc-600 font-mono">শর্টকাট দেখতে ? চাপো</span>
-                    <span className="rounded-xl bg-danger px-4 py-2 text-xs font-bold uppercase tracking-wider text-on-danger">
-                      বয়স বাড়াও (+১ বছর বাঁশ)
-                    </span>
+                <div className="col-span-1 md:col-span-6 rounded-lg border-2 border-brick-border bg-canvas-bg p-5 text-center flex flex-col justify-center">
+                  <div className="brick-badge mx-auto mb-3 inline-flex items-center gap-1.5 bg-brick-yellow px-3 py-1 text-xs font-black text-ink">
+                    <Sparkles className="size-3.5" />
+                    <span>আজকের মাইঙ্কা চিপা</span>
+                  </div>
+                  <h2 className="text-base sm:text-lg font-black text-text leading-[1.5]">
+                    পকেটে নাই একখান ট্যাকা, এদিকে ওয়াইফি কইতাছে কাচ্চি খাওয়াইতে! তুমি এখন কী করবা?
+                  </h2>
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-extrabold">
+                    <div className="brick-card-sm bg-brick-surface p-3 text-text">
+                      [১] দোস্তর থিকা ধার করা (-ট্যাকা, +প্রেম)
+                    </div>
+                    <div className="brick-card-sm bg-brick-green p-3 text-ink">
+                      [২] ইমোশনাল কবিতা লেখা (+ফাপড়, +সুখ)
+                    </div>
+                  </div>
+                </div>
+
+                <div className="hidden md:flex md:col-span-3 flex-col justify-between rounded-lg border-2 border-brick-border bg-brick-muted p-4 text-xs font-bold text-text">
+                  <div className="space-y-2">
+                    <div className="text-xs font-black text-text-muted">সংসার ও গ্যাঞ্জাম</div>
+                    <div className="brick-card-sm bg-brick-surface p-2">পেশা: ফেলুদা</div>
+                    <div className="brick-card-sm bg-brick-surface p-2">অবস্থা: ফকির</div>
+                    <div className="brick-card-sm bg-brick-yellow p-2 text-ink font-black">ট্যাকা: ৳৪৫</div>
                   </div>
                 </div>
               </div>
@@ -272,31 +251,29 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 2. CORE FEATURES & GAMEPLAY SECTION */}
-<section
+        {/* CORE FEATURES & VIDEO SHOWCASE */}
+        <section
           aria-labelledby="features-heading"
-          className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 border-t border-zinc-200/80"
+          className="relative mx-auto max-w-7xl border-t-2 border-brick-border px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
         >
-          <div className="text-center max-w-3xl mx-auto">
+          <div className="mx-auto max-w-3xl text-center">
             <h2
               id="features-heading"
-              className="text-xs font-mono uppercase tracking-widest text-rose-700"
+              className="brick-badge inline-flex items-center bg-brick-yellow px-3.5 py-1 text-xs font-black text-ink"
             >
               কেন এই গেম খেলবা?
             </h2>
-            <p className="mt-2 text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-4xl">
-              খেইল্লা দেহো, চান্দি গরম না হইলে কইয়ো!
+            <p className="mt-3 text-3xl font-black text-text sm:text-4xl leading-[1.3]">
+              খেইল্লা দেহো, চান্দি গরম না হইলে কইয়ো!
             </p>
-            <p className="mt-4 text-sm sm:text-base text-zinc-600">
+            <p className="mt-3 text-sm sm:text-base font-medium text-text-muted">
               কোনো বোরিং স্ট্যাটিক গল্প না—তোমার করা প্রতিটা ভুলের ফল পাইবা হাতে-নাতে।
             </p>
           </div>
 
-          {/* Gameplay Video Showcase & Live Reactive Demo */}
-          <div className="mt-12 overflow-hidden rounded-2xl border border-zinc-300/70 bg-white/75 p-4 sm:p-6 shadow-2xl backdrop-blur-xl">
-            <div className="flex flex-col lg:flex-row items-center gap-8">
-              {/* Captured Gameplay Video */}
-              <div className="w-full lg:w-7/12 relative aspect-video rounded-xl overflow-hidden border border-zinc-300 bg-zinc-900">
+          <div className="brick-modal relative mt-10 bg-brick-surface p-4 sm:p-6">
+            <div className="flex flex-col items-center gap-8 lg:flex-row">
+              <div className="relative aspect-video w-full overflow-hidden rounded-lg border-2 border-brick-border bg-ink lg:w-7/12">
                 <LazyVideo
                   src="/media/gameplay-demo.webm"
                   type="video/webm"
@@ -304,29 +281,27 @@ export function LandingPage() {
                   ariaLabel="রিয়েল গেমপ্লে ফুটেজ দেখাচ্ছে ইভেন্ট রেজোলিউশন আর স্ট্যাট রিএক্টিভিটি"
                   testId="gameplay-video"
                 />
-                <div className="absolute top-3 left-3 rounded-md bg-black/70 px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-emerald-400 border border-emerald-500/30 backdrop-blur-md">
+                <div className="brick-badge absolute top-3 left-3 bg-brick-yellow px-2.5 py-1 text-xs font-black text-ink">
                   ● রিয়েল ঢাকাইয়া গ্যাঞ্জাম ফুটেজ
                 </div>
               </div>
 
-              {/* 3 Short Punchy Bullet Points */}
-              <div className="w-full lg:w-5/12 flex flex-col gap-5">
+              <div className="flex w-full flex-col gap-4 lg:w-5/12">
                 {features.map((feat) => {
                   const Icon = feat.icon;
                   return (
-                    <div
-                      key={feat.title}
-                      className="rounded-xl border border-zinc-200 bg-white/80 p-4 sm:p-5 transition-colors hover:border-rose-500/40 hover:bg-white"
-                    >
+                    <div key={feat.title} className="brick-card-sm bg-brick-muted p-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex size-9 items-center justify-center rounded-lg border border-rose-500/20 bg-rose-500/10 text-rose-700 shrink-0">
+                        <div
+                          className={`flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-brick-border ${feat.bg}`}
+                        >
                           <Icon className="size-4" />
                         </div>
-                        <h3 className="text-base font-bold text-zinc-900 tracking-tight">
+                        <h3 className="text-base font-black text-text leading-[1.45]">
                           {feat.title}
                         </h3>
                       </div>
-                      <p className="mt-2 text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                      <p className="mt-2 text-xs sm:text-sm font-medium text-text-muted leading-[1.6]">
                         {feat.description}
                       </p>
                     </div>
@@ -336,13 +311,12 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Tag List */}
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-2.5">
             {tags.map((tag) => (
               <span
                 key={tag}
                 data-testid={`tag-${tag.toLowerCase().replace(/\s+/g, '-')}`}
-                className="rounded-full border border-zinc-200 bg-white/70 px-4 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 transition-colors"
+                className="brick-badge bg-brick-surface px-4 py-1.5 text-xs font-extrabold text-text"
               >
                 {tag}
               </span>
@@ -350,73 +324,79 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 3. GAMEPLAY PILLARS */}
+        {/* PILLARS */}
         <section
           aria-labelledby="pillars-heading"
-          className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 border-t border-zinc-200/80"
+          className="relative mx-auto max-w-7xl border-t-2 border-brick-border px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
         >
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 id="pillars-heading" className="text-xs font-mono uppercase tracking-widest text-zinc-600">
-              সিস্টেম & মেকানিক্স
+          <div className="mx-auto mb-10 max-w-2xl text-center">
+            <h2
+              id="pillars-heading"
+              className="brick-badge inline-flex items-center bg-brick-blue px-3.5 py-1 text-xs font-black text-white"
+            >
+              সিস্টেম ও মেকানিক্স
             </h2>
-            <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
+            <p className="mt-3 text-2xl sm:text-3xl font-black text-text">
               যেভাবে জিন্দেগি তেজপাতা বানাবা
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {pillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <div
-                  key={pillar.title}
-                  className="rounded-2xl border border-zinc-200 bg-white/80 p-6 hover:border-rose-500/40 hover:bg-white transition-all"
-                >
-                  <div className="flex size-11 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-700 mb-4">
+                <div key={pillar.title} className="brick-card p-5">
+                  <div
+                    className={`mb-4 flex size-11 items-center justify-center rounded-lg border-2 border-brick-border ${pillar.tile}`}
+                  >
                     <Icon className="size-5" />
                   </div>
-                  <h3 className="text-base font-bold text-zinc-900 mb-2">{pillar.title}</h3>
-                  <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">{pillar.desc}</p>
+                  <h3 className="mb-2 text-base font-black text-text leading-[1.45]">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm font-medium text-text-muted leading-[1.6]">
+                    {pillar.desc}
+                  </p>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* 4. FINAL CALL TO ACTION */}
-        <section className="relative mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20 text-center">
-          <div className="rounded-3xl border border-rose-500/30 bg-gradient-to-b from-rose-100 to-amber-50 p-8 sm:p-14 shadow-2xl">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-zinc-900">
+        {/* FINAL CTA */}
+        <section className="relative mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-16 text-center">
+          <div className="brick-modal relative bg-brick-yellow p-8 sm:p-12 text-ink">
+            <BrickStuds count={6} color="green" align="center" />
+            <h2 className="text-3xl sm:text-4xl font-black leading-[1.3]">
               নিজের চান্দি গরম করার জন্য প্রস্তুত তো?
             </h2>
-            <p className="mt-3 max-w-xl mx-auto text-sm sm:text-base text-zinc-700">
-              কোনো সাইন-আপ নাই, কোনো ট্যাকা লাগে না। খালি ক্লিক করো আর ব্রাউজারে ইনস্ট্যান্ট বাঁশ খাওয়া শুরু করো।
+            <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base font-bold opacity-90">
+              কোনো সাইন-আপ নাই, কোনো ট্যাকা লাগে না। খালি ক্লিক করো আর ব্রাউজারে ইনস্ট্যান্ট বাঁশ খাওয়া শুরু করো।
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <PlayCtaLink
                 href="/play?start=1"
                 testId="bottom-play-cta"
-                className="inline-flex items-center gap-2 rounded-2xl bg-danger hover:brightness-110 border-b-4 border-b-black/40 active:border-b-0 active:translate-y-1 px-8 py-4 text-sm font-bold uppercase tracking-widest text-on-danger shadow-lg shadow-danger/30 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text"
+                className="brick-btn-lg inline-flex items-center gap-2 bg-brick-green px-8 py-4 text-sm font-black text-ink"
               >
                 <Play className="size-4 fill-current" />
-                <span>মাগনা জীবন শুরু কর</span>
+                <span>ফ্রি জীবন শুরু কর</span>
               </PlayCtaLink>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200/80 bg-white/70 py-10 text-xs text-zinc-600">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <footer className="border-t-2 border-brick-border bg-brick-surface py-8 text-xs font-bold text-text-muted">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <Heart className="size-4 text-rose-700" />
-            <span className="font-semibold text-zinc-900">Jibon Niye Khela</span>
+            <Heart className="size-4 text-primary-text" />
+            <span className="font-black text-text">জীবন নিয়ে খেলা</span>
             <span>— খাঁটি ঢাকাইয়া ব্রাউজার লাইফ সিমুলেশন।</span>
           </div>
-          <div className="flex items-center gap-6">
-            <span className="font-mono text-[11px] text-zinc-600">
-              ডেস্কটপ: <kbd className="rounded border border-zinc-300 bg-white px-1 py-0.5 font-mono text-zinc-700">?</kbd> চাপলে শর্টকাট
+          <div>
+            <span>
+              ডেস্কটপ: <kbd className="brick-badge bg-brick-yellow px-1.5 py-0.5 text-ink">?</kbd> চাপলে শর্টকাট
             </span>
           </div>
         </div>

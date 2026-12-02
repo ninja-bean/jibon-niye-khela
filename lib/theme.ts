@@ -1,20 +1,25 @@
 /**
- * Single source of truth for all design tokens.
- *
- * Per AGENT.md §8: colors, spacing, radii, shadows, and motion durations all
- * come from here — no magic hex codes or ad-hoc `ms` values scattered in
- * components. Components reference these as Tailwind utilities backed by the
- * CSS custom properties in `app/globals.css`, or import these constants
- * directly for imperative logic (e.g. framer-motion durations).
- *
- * Motion has two tiers per AGENT.md §8:
- *  - micro:  button press, stat tick (100–200ms)
- *  - moment: life event resolves, death, big win (400–900ms with the
- *    confetti/sound layer).
+ * Single source of truth for all Toy-Block Neo-Brutalist design tokens.
+ * Components reference Tailwind token classes backed by `app/globals.css` or
+ * import these semantic CSS variable wrappers — never raw #hex values.
  */
 
+export const brick = {
+  canvasBg: "var(--canvas-bg)",
+  surface: "var(--brick-surface)",
+  muted: "var(--brick-muted)",
+  ink: "var(--ink)",
+  border: "var(--brick-border)",
+  shadow: "var(--brick-shadow)",
+  green: "var(--brick-green)",
+  red: "var(--brick-red)",
+  yellow: "var(--brick-yellow)",
+  blue: "var(--brick-blue)",
+  purple: "var(--brick-purple)",
+  orange: "var(--brick-orange)",
+} as const;
+
 export const colors = {
-  // Base surfaces
   background: "var(--color-background)",
   surface: "var(--color-surface)",
   surfaceRaised: "var(--color-surface-raised)",
@@ -23,18 +28,15 @@ export const colors = {
   textMuted: "var(--color-text-muted)",
   border: "var(--color-border)",
 
-  // Core role colors
   primary: "var(--color-primary)",
   secondary: "var(--color-secondary)",
   accent: "var(--color-accent)",
 
-  // Status / semantic colors
   success: "var(--color-success)",
   danger: "var(--color-danger)",
   warning: "var(--color-warning)",
   info: "var(--color-info)",
 
-  // Event tone colors — fills (DESIGN.md §6 point 1, UI-DESIGN.md §2.3)
   tone: {
     good: "var(--color-tone-good)",
     bad: "var(--color-tone-bad)",
@@ -42,8 +44,6 @@ export const colors = {
     funny: "var(--color-tone-funny)",
   },
 
-  // Event tone TEXT variants — always the 4.5:1-compliant pairing
-  // (gold/crimson are fill-only tokens; see globals.css header comment).
   toneText: {
     good: "var(--color-tone-text-good)",
     bad: "var(--color-tone-text-bad)",
@@ -51,7 +51,6 @@ export const colors = {
     funny: "var(--color-tone-text-funny)",
   },
 
-  // Stat concept colors — bound once, used everywhere (UI-DESIGN.md §1.1)
   stat: {
     health: "var(--color-stat-health)",
     happiness: "var(--color-stat-happiness)",
@@ -62,7 +61,6 @@ export const colors = {
   wealth: "var(--color-wealth)",
   wealthText: "var(--color-wealth-text)",
 
-  // Family-tree node colors (role-bound fills, UI-DESIGN.md §1.1 carry-over)
   tree: {
     self: "var(--color-tree-self)",
     mother: "var(--color-tree-mother)",
@@ -97,22 +95,18 @@ export const radius = {
 
 export const shadow = {
   sm: "var(--shadow-sm)",
-  md: "var(--shadow-md)",
+  card: "var(--shadow-card)",
+  overlay: "var(--shadow-overlay)",
   lg: "var(--shadow-lg)",
 } as const;
 
-/**
- * Motion durations (seconds) — referenced by Framer Motion transitions and
- * any imperative animation code.
- */
 export const motion = {
-  micro: 0.15, // 150ms  — button press, stat tick
-  quick: 0.25, // 250ms  — small in-between transitions
-  moment: 0.6, // 600ms  — event resolve, life-stage change
-  big: 0.9, // 900ms  — death, big win, milestone sting
+  micro: 0.12,
+  quick: 0.22,
+  moment: 0.55,
+  big: 0.85,
 } as const;
 
-/** Theme variant tracking so components can honour reduced-motion. */
 export const isReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;

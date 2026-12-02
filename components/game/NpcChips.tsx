@@ -1,6 +1,7 @@
 'use client';
 
 import { Briefcase, Heart, Smile } from 'lucide-react';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
 import { JOB_LABELS } from '@/lib/ui/jobs';
 
 interface NpcChipsProps {
@@ -11,39 +12,39 @@ interface NpcChipsProps {
 }
 
 function toneClass(value: number): string {
-  if (value >= 70) return 'border-tone-good/25 bg-tone-good/10 text-tone-text-good';
-  if (value >= 40) return 'border-tone-neutral/30 bg-tone-neutral/10 text-tone-text-neutral';
-  return 'border-tone-bad/25 bg-tone-bad/10 text-tone-text-bad';
+  if (value >= 70) return 'bg-brick-green text-ink';
+  if (value >= 40) return 'bg-brick-yellow text-ink';
+  return 'bg-danger text-on-danger';
 }
 
 export function NpcChips({ health, happiness, jobId, lastMetAge }: NpcChipsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1 mt-1">
+    <div className="mt-1 flex flex-wrap items-center gap-1.5">
       {health !== undefined && (
         <span
-          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold tabular-nums ${toneClass(health)}`}
+          className={`brick-badge inline-flex items-center gap-1 px-2 py-0.5 text-xs font-extrabold tabular-nums ${toneClass(health)}`}
         >
-          <Heart className="size-2.5" />
-          {health}
+          <Heart className="size-3" />
+          {toBanglaDigits(health)}
         </span>
       )}
       {happiness !== undefined && (
         <span
-          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold tabular-nums ${toneClass(happiness)}`}
+          className={`brick-badge inline-flex items-center gap-1 px-2 py-0.5 text-xs font-extrabold tabular-nums ${toneClass(happiness)}`}
         >
-          <Smile className="size-2.5" />
-          {happiness}
+          <Smile className="size-3" />
+          {toBanglaDigits(happiness)}
         </span>
       )}
       {jobId && JOB_LABELS[jobId] && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-tone-neutral/30 bg-tone-neutral/10 px-1.5 py-0.5 text-[9px] font-semibold text-tone-text-neutral">
-          <Briefcase className="size-2.5" />
+        <span className="brick-badge inline-flex items-center gap-1 bg-brick-blue px-2 py-0.5 text-xs font-extrabold text-white">
+          <Briefcase className="size-3" />
           {JOB_LABELS[jobId]}
         </span>
       )}
       {lastMetAge !== undefined && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-raised px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-text-muted">
-          মিলন {lastMetAge}
+        <span className="brick-badge inline-flex items-center gap-1 bg-brick-muted px-2 py-0.5 text-xs font-extrabold tabular-nums text-text">
+          মিলন {toBanglaDigits(lastMetAge)}
         </span>
       )}
     </div>

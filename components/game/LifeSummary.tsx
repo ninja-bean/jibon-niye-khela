@@ -1,148 +1,230 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useCallback, useMemo } from 'react';
-import type { Character, Tone } from '@/lib/engine/types';
-import { motion as motionTokens, colors } from '@/lib/theme';
-import { STAT_META, type StatKey } from '@/lib/theme/concepts';
-import { formatMoney } from '@/lib/ui/money';
+import { Award, ChevronDown, ChevronUp, Skull } from 'lucide-react';
+import { useState } from 'react';
+import { Avatar } from '@/components/avatar/Avatar';
+import { ShareCardPanel } from '@/components/game/ShareCardPanel';
+import { BrickStuds } from '@/components/ui/BrickStuds';
 import { evaluateRibbons, RIBBONS } from '@/lib/engine/achievements';
-import { renderSummaryPostcard } from '@/lib/summary/renderSummaryImage';
-import { StatBar } from './dashboard/StatBar';
-import { LifeChart } from './LifeChart';
+import { careerTitle } from '@/lib/engine/events/categories/career';
+import { netWorth } from '@/lib/engine/finance';
+import { formatCauseOfDeath, toBanglaDigits } from '@/lib/engine/localize';
+import { religionCopyFor } from '@/lib/engine/religionCopy';
+import type { Character, Tone } from '@/lib/engine/types';
+import { achievementsStore } from '@/lib/store/achievementsStore';
+import { buildPostcardHighlights } from '@/lib/summary/renderSummaryImage';
+import { buildViralShareHook } from '@/lib/summary/viralHooks';
+import { motion as motionTokens } from '@/lib/theme';
+import { TONE_META } from '@/lib/theme/concepts';
+import { formatCurrency } from '@/lib/ui/money';
+import { rankForLife } from '@/lib/ui/rank';
 
-const TONE_DOT: Record<Tone, string> = colors.tone;
+void TONE_META;
 
-const TONE_ICON: Record<Tone, string> = {
-  good: '✦',
-  bad: '✗',
+const TONE_GLYPH: Record<Tone, string> = {
   neutral: '·',
+  good: '✦',
   funny: '☺',
+  bad: '✗',
 };
 
-/**
- * Life Summary screen (init.md M5 #3, DESIGN.md §6.4): the finished life —
- * cause of death, final stats, net worth, a stat-over-lifetime SVG chart, the
- * story timeline, earned ribbons, and a canvas-rendered shareable image
- * export. Rendered once the character is dead; deterministic and cost-free.
- */
+const TIMELINE_TONE_CLASSES: Record<Tone, { tile: string; border: string }> = {
+  good: { tile: 'bg-brick-green text-ink', border: 'border-l-brick-green' },
+  bad: { tile: 'bg-danger text-on-danger', border: 'border-l-brick-red' },
+  funny: { tile: 'bg-brick-purple text-white', border: 'border-l-brick-purple' },
+  neutral: { tile: 'bg-brick-blue text-white', border: 'border-l-brick-blue' },
+};
+
 export function LifeSummary({ character }: { character: Character }) {
-  const ribbons = useMemo(() => evaluateRibbons(character), [character]);
-  const ribbonDefs = useMemo(
-    () => ribbons.map((id) => RIBBONS.find((r) => r.id === id)).filter((r): r is (typeof RIBBONS)[number] => Boolean(r)),
-    [ribbons],
-  );
-  const statKeys: StatKey[] = ['health', 'happiness', 'smarts', 'looks'];
+  const [timelineExpanded, setTimelineExpanded] = useState(false);
 
-  const timeline = useMemo(() => {
-    const entries = [...character.history].sort((a, b) => a.age - b.age);
-    return entries.length > 80 ? entries.slice(entries.length - 80) : entries;
-  }, [character.history]);
-
-  const handleExport = useCallback(() => {
-    const url = renderSummaryPostcard({ character, ribbons });
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${character.name}-${character.surname}-life.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }, [character, ribbons]);
+  const unlockedRibbons = achievementsStore((s) => s.unlocked);
+  const rank = rankForLife(character);
+  const earnedIds = evaluateRibbons(character);
+  const worth = netWorth(character);
+  const causeText = formatCauseOfDeath(character.causeOfDeath);
+  const faith = religionCopyFor(character.religion);
+  const highlights = buildPostcardHighlights(character);
+  const hook = buildViralShareHook(character);
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 12 }}
+      className="brick-card relative space-y-5 p-4 sm:p-6"
+      data-testid="life-summary"
+      aria-label="জীবন সমাপ্তি ও সামাজিক শেয়ার"
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
-      className="rounded-lg border border-border bg-surface p-5 shadow-md"
-      data-testid="life-summary"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-text">জীবন শেষ</h2>
-          <p className="mt-1 text-sm text-text-muted">
-            {character.name} {character.surname} মোট {character.age} বছর এই দুনিয়ায় ঘুরাঘুরি করেছে।
-          </p>
-          <p className="mt-2 text-text">
-            মৃত্যুর কারণ: <span className="font-medium">{character.causeOfDeath}</span>
-          </p>
-          <p className="mt-1 text-sm text-text-muted">
-            কবরে নামার আগে হাতে-গণা ট্যাকা:{' '}
-            <span className="font-bold tabular-nums" style={{ color: 'var(--color-wealth-text)' }}>
-              {formatMoney(character.money)}
-            </span>{' '}
-            টাকা
-          </p>
+      <BrickStuds count={4} color="red" />
+
+      {/* Death Hero Banner */}
+      <header className="brick-card-muted flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <div className="relative flex size-20 shrink-0 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-surface p-1 sm:size-24">
+            <Avatar character={character} className="h-full w-full object-contain" />
+            <span
+              className="brick-badge absolute -bottom-2 -right-2 flex size-7 items-center justify-center bg-danger text-on-danger"
+              aria-hidden="true"
+            >
+              <Skull className="size-3.5" />
+            </span>
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="brick-badge bg-danger px-2.5 py-0.5 text-xs font-extrabold text-on-danger">
+                জীবনের যবনিকা
+              </span>
+              <span className="brick-badge bg-brick-yellow px-2.5 py-0.5 text-xs font-black text-ink">
+                {hook.stamp}
+              </span>
+            </div>
+            <h1 className="mt-1.5 text-xl sm:text-2xl font-black text-text">
+              {character.name} {character.surname}
+            </h1>
+            <p className="mt-0.5 text-sm font-semibold text-text-muted tabular-nums">
+              মোট {toBanglaDigits(character.age)} বছর · মৃত্যুর কারণ: {causeText}
+            </p>
+            <p className="mt-1 text-xs font-extrabold text-primary-text">
+              {rank} · {faith.religionLabelBn}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={handleExport}
-          className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-on-primary transition-colors hover:opacity-90"
-          data-testid="export-summary-image"
+
+        <div className="brick-card-sm bg-brick-yellow px-4 py-3 text-left text-ink sm:text-right">
+          <span className="block text-xs font-extrabold">ওপারে যাওয়ার আগে হাতে-গণা টাকা</span>
+          <span className="block text-2xl font-black tabular-nums">{formatCurrency(worth)}</span>
+          <span className="block text-xs font-bold">
+            {character.career.jobId ? `পেশা: ${careerTitle(character)}` : 'সাধারণ জীবন'}
+          </span>
+        </div>
+      </header>
+
+      {/* Unified Collectible Share Card + Direct Social Sharing */}
+      <ShareCardPanel character={character} earnedIds={earnedIds} />
+
+      {/* Bento Highlights & Earned Ribbons */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section
+          aria-label="জীবনের মূল অর্জন"
+          className="brick-card-muted p-4"
         >
-          ছবি বানাইয়া নামাও
-        </button>
-      </div>
-
-      <div className="mt-4 flex flex-col gap-2">
-        {statKeys.map((key) => (
-          <StatBar key={key} label={STAT_META[key].label} value={character.stats[key]} statKey={key} />
-        ))}
-      </div>
-
-      {character.statHistory.length > 0 && (
-        <section className="mt-6" aria-label="জীবনজুড়ে পরিসংখ্যান" data-testid="life-chart-section">
-          <h3 className="mb-2 text-sm font-semibold tracking-wide text-text">তোমার জীবনের অংক-কিতাব</h3>
-          <LifeChart statHistory={character.statHistory} />
-        </section>
-      )}
-
-      <section className="mt-6" aria-label="সনদপত্র" data-testid="life-ribbons">
-        <h3 className="mb-2 text-sm font-semibold tracking-wide text-text">সনদপত্র</h3>
-        {ribbonDefs.length === 0 ? (
-          <p className="text-sm text-text-muted">এই জীবনে কোনো সনদ জেতা হয় নাই। হাল ছাড়িস না — কবর থেকেও নতুন শুরু সম্ভব!</p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {ribbonDefs.map((ribbon) => (
-              <li
-                key={ribbon.id}
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1.5 text-sm text-text"
-                title={ribbon.description}
+          <h2 className="mb-3 text-sm font-black text-text">জীবনের সেরা মুহূর্ত</h2>
+          <div className="grid grid-cols-1 gap-2" data-testid="life-highlights">
+            {highlights.map((h) => (
+              <div
+                key={h.label}
+                className="brick-card-sm flex items-center justify-between gap-3 bg-brick-surface px-3 py-2 text-xs"
               >
-                <span aria-hidden="true" className="text-accent">
-                  ★
-                </span>
-                {ribbon.name}
-              </li>
+                <span className="font-bold text-text-muted">{h.label}</span>
+                <span className="text-right font-extrabold text-text">{h.value}</span>
+              </div>
             ))}
-          </ul>
-        )}
-      </section>
+          </div>
+        </section>
 
-      <section className="mt-6" aria-label="জীবন-খাতা" data-testid="life-timeline">
-        <h3 className="mb-2 text-sm font-semibold tracking-wide text-text">গল্পটা, বছর ধরে ধরে</h3>
-        {timeline.length === 0 ? (
-          <p className="text-sm text-text-muted">এই জীবন কোনো চিহ্নই রাখে নাই।</p>
-        ) : (
-          <ol className="relative ml-2 space-y-3 border-l border-border pl-4">
-            {timeline.map((entry, index) => (
-              <li key={`${entry.age}-${index}`} className="relative text-sm">
+        <section
+          aria-label="জীবনের অর্জিত সম্মাননা"
+          data-testid="life-ribbons"
+          className="brick-card-muted p-4"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-black text-text">
+              <Award className="size-4 text-wealth-text" aria-hidden="true" />
+              <span>অর্জিত রিবন</span>
+            </h2>
+            <span className="brick-badge bg-brick-yellow px-2.5 py-0.5 text-xs font-black tabular-nums text-ink">
+              {toBanglaDigits(earnedIds.length)} / {toBanglaDigits(RIBBONS.length)}
+            </span>
+          </div>
+          {earnedIds.length === 0 ? (
+            <p className="text-xs font-medium text-text-muted">
+              এই জীবনে কোনো রিবন জেতা হয় নাই — পরের জীবনে নতুন পথ ধরো!
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {earnedIds.map((id) => {
+                const def = RIBBONS.find((r) => r.id === id);
+                const unlocked = Boolean(unlockedRibbons[id]);
+                return (
+                  <span
+                    key={id}
+                    data-testid={`ribbon-${id}`}
+                    className={`brick-badge inline-flex items-center gap-1 px-2.5 py-1 text-xs font-extrabold ${
+                      unlocked
+                        ? 'bg-brick-yellow text-ink'
+                        : 'bg-brick-green text-ink'
+                    }`}
+                  >
+                    <span aria-hidden="true">★</span>
+                    <span>{def?.name ?? id}</span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Chronicle History */}
+      <section aria-label="জীবনের ধারাবাহিক ঘটনাবলী" className="brick-card-muted p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-text">
+            জীবনের খাতা ({toBanglaDigits(character.history.length)}টি ঘটনা)
+          </h2>
+          {character.history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setTimelineExpanded((v) => !v)}
+              className="brick-btn inline-flex items-center gap-1 bg-brick-surface px-2.5 py-1 text-xs font-extrabold text-text cursor-pointer"
+            >
+              {timelineExpanded ? (
+                <>
+                  <span>ছোট করো</span>
+                  <ChevronUp className="size-3.5" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span>বড় ভিউ</span>
+                  <ChevronDown className="size-3.5" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          )}
+        </div>
+
+        <ul
+          className={`space-y-2 overflow-y-auto pr-1.5 brick-scroll ${
+            timelineExpanded ? 'max-h-[34rem]' : 'max-h-72'
+          }`}
+          data-testid="life-timeline"
+        >
+          {character.history.map((entry, idx) => {
+            const toneStyle = TIMELINE_TONE_CLASSES[entry.tone];
+            return (
+              <li
+                key={`${entry.age}-${idx}`}
+                className={`brick-card-sm flex items-start gap-2.5 border-l-[6px] bg-brick-surface p-2.5 text-xs ${toneStyle.border}`}
+              >
                 <span
+                  className={`brick-badge flex size-5 shrink-0 items-center justify-center text-xs font-black ${toneStyle.tile}`}
                   aria-hidden="true"
-                  className="absolute -left-[21.5px] top-1.5 h-2 w-2 rounded-full"
-                  style={{ backgroundColor: TONE_DOT[entry.tone] }}
-                />
-                <span className="mr-2 inline-block w-8 text-right font-mono text-xs tabular-nums text-text-muted">
-                  {entry.age}
+                >
+                  {TONE_GLYPH[entry.tone]}
                 </span>
-                <span className="mr-1 text-text-muted" aria-hidden="true">
-                  {TONE_ICON[entry.tone]}
-                </span>
-                <span className="text-text">{entry.text}</span>
+                <div className="min-w-0 flex-1">
+                  <span className="mr-1.5 font-black tabular-nums text-primary-text">
+                    বয়স {toBanglaDigits(entry.age)}:
+                  </span>
+                  <span className="font-medium leading-[1.6] text-text">
+                    {toBanglaDigits(entry.text)}
+                  </span>
+                </div>
               </li>
-            ))}
-          </ol>
-        )}
+            );
+          })}
+        </ul>
       </section>
     </motion.section>
   );

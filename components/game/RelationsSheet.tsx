@@ -1,17 +1,27 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
+import {
+  Flame,
+  GitBranch,
+  Heart,
+  HeartCrack,
+  HeartHandshake,
+  Sparkles,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react';
+import { type ComponentType, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Character, Relation, Relationship } from '@/lib/engine/types';
-import { isPeerRelation } from '@/lib/engine/relationships';
-import { relLabel } from '@/lib/ui/relations';
-import { motion as motionTokens } from '@/lib/theme';
-import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
 import { RelationshipModal } from '@/components/game/RelationshipModal';
-import { NpcChips } from '@/components/game/NpcChips';
-import { Users, Heart, HeartHandshake, HeartCrack, Flame, UserCheck, Sparkles, X } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { BrickStuds } from '@/components/ui/BrickStuds';
+import { isClassicRelationship } from '@/lib/engine/relationships';
+import type { Character, Relation, Relationship } from '@/lib/engine/types';
+import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
+import { motion as motionTokens } from '@/lib/theme';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
+import { relLabel } from '@/lib/ui/relations';
 
 const RELATION_ICONS: Partial<Record<Relation, ComponentType<{ className?: string }>>> = {
   mother: UserCheck,
@@ -31,20 +41,20 @@ export function RelationsSheet({
   open,
   onClose,
   character,
+  onOpenFamilyTree,
 }: {
   open: boolean;
   onClose: () => void;
   character: Character;
+  onOpenFamilyTree?: () => void;
 }) {
   const { ref: overlayRef, onKeyDown: trapKeyDown } = useModalOverlay(open, onClose);
   const [selectedRel, setSelectedRel] = useState<Relationship | null>(null);
 
-  // Same deduplication rule as the desktop rail: peers (classmates, coworkers)
-  // live in the ActiveMenu instead, so they are excluded here.
   const livingRelationships = Array.from(
     new Map(
       character.relationships
-        .filter((r) => r.alive && !isPeerRelation(r.relation))
+        .filter((r) => r.alive && isClassicRelationship(r.relation))
         .map((r) => [r.id, r]),
     ).values(),
   );
@@ -54,7 +64,7 @@ export function RelationsSheet({
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-surface-overlay p-3 sm:items-center backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-surface-overlay p-3 sm:items-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -64,10 +74,10 @@ export function RelationsSheet({
           >
             <motion.section
               ref={overlayRef as React.Ref<HTMLElement>}
-              className="relative flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-border bg-surface text-text shadow-2xl backdrop-blur-2xl"
-              initial={{ opacity: 0, y: 40, scale: 0.98 }}
+              className="brick-modal relative flex max-h-[85vh] w-full max-w-xl flex-col text-text"
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 40, scale: 0.98 }}
+              exit={{ opacity: 0, y: 24, scale: 0.97 }}
               transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
               data-testid="relations-sheet"
@@ -77,36 +87,53 @@ export function RelationsSheet({
               onKeyDown={trapKeyDown}
               tabIndex={-1}
             >
-              <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-                <div className="flex items-center gap-2">
-                  <Users className="size-4 text-text-muted" aria-hidden="true" />
-                  <h2 className="text-base font-bold tracking-tight text-text">আত্মীয়স্বজন</h2>
+              <BrickStuds count={4} color="blue" />
+
+              <div className="flex items-center justify-between border-b-2 border-brick-border px-5 py-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-blue text-white">
+                    <Users className="size-4" aria-hidden="true" />
+                  </span>
+                  <h2 className="text-base font-black text-text">আত্মীয়স্বজন ও কাছের মানুষ</h2>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   data-testid="close-relations"
-                  className="flex size-8 items-center justify-center rounded-full bg-surface-raised text-text-muted hover:bg-surface-raised hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="brick-btn flex size-9 items-center justify-center bg-brick-muted text-text cursor-pointer"
                   aria-label="আত্মীয়স্বজনের তালিকা বন্ধ করো"
                 >
-                  <X className="size-4" />
+                  <X className="size-4 stroke-[2.5]" />
                 </button>
               </div>
 
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5 sm:p-6 custom-scrollbar">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-text-muted">জীবিত লোকজন</p>
-                  <span className="text-[10px] text-text-muted tabular-nums">
-                    {livingRelationships.length} জন
-                  </span>
+              <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-5 brick-scroll">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-extrabold text-text-muted">জীবিত লোকজন</p>
+                    <span className="brick-badge bg-brick-yellow px-2 py-0.5 text-xs font-black tabular-nums text-ink">
+                      {toBanglaDigits(livingRelationships.length)} জন
+                    </span>
+                  </div>
+                  {onOpenFamilyTree && (
+                    <button
+                      type="button"
+                      onClick={onOpenFamilyTree}
+                      data-testid="relations-open-family-tree"
+                      className="brick-btn inline-flex min-h-[38px] items-center gap-1.5 bg-brick-blue px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+                    >
+                      <GitBranch className="size-3.5" aria-hidden="true" />
+                      <span>ফ্যামিলি ট্রি</span>
+                    </button>
+                  )}
                 </div>
 
                 {livingRelationships.length === 0 ? (
-                  <p className="text-sm text-text-muted py-6 text-center">
+                  <p className="brick-card-muted py-6 text-center text-sm font-bold text-text-muted">
                     এখন কারো সাথে যোগাযোগই নাই।
                   </p>
                 ) : (
-                  <div className="space-y-1.5" data-testid="relations-scroll">
+                  <div className="space-y-2" data-testid="relations-scroll">
                     {livingRelationships.map((rel, index) => {
                       const RelIcon = RELATION_ICONS[rel.relation] ?? Users;
                       return (
@@ -114,42 +141,46 @@ export function RelationsSheet({
                           type="button"
                           key={`${rel.id}-${rel.relation}-${index}`}
                           onClick={() => setSelectedRel(rel)}
-                          className="group w-full text-left flex items-center justify-between rounded-xl border border-border bg-surface-raised/40 p-2.5 hover:bg-surface-raised/70 hover:border-border active:scale-[0.98] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-text"
+                          className="brick-btn flex min-h-[54px] w-full items-center justify-between gap-2.5 bg-brick-surface p-3 text-left hover:bg-brick-muted cursor-pointer"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-raised/70 border border-border text-text-muted group-hover:text-primary-text group-hover:border-primary/30 transition-colors">
-                              <RelIcon className="size-3.5" />
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-muted text-text">
+                              <RelIcon className="size-4" />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <p className="truncate text-xs font-medium text-text group-hover:text-text transition-colors">
+                                <p className="truncate text-sm font-extrabold text-text">
                                   {rel.name}
                                 </p>
                                 {rel.romanceStage !== undefined && (
-                                  <span className="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary-text border border-primary/25">
-                                    {relLabel(rel.relation)}
+                                  <span className="brick-badge shrink-0 bg-brick-purple px-1.5 py-0.5 text-xs font-extrabold text-white">
+                                    {relLabel(rel.relation, {
+                                      religion: character.religion,
+                                      playerGender: character.gender,
+                                    })}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[10px] uppercase tracking-wider text-text-muted font-medium capitalize">
+                              <p className="truncate text-xs font-semibold text-text-muted leading-[1.45]">
                                 {rel.occupation ? `${rel.occupation} · ` : ''}
-                                {relLabel(rel.relation)}
+                                {relLabel(rel.relation, {
+                                  religion: character.religion,
+                                  playerGender: character.gender,
+                                })}
+                                {rel.age >= 0 ? ` · ${toBanglaDigits(rel.age)} বছর` : ''}
                               </p>
-                              <NpcChips
-                                health={rel.health}
-                                happiness={rel.happiness}
-                                jobId={rel.jobId}
-                                lastMetAge={rel.lastMetAge}
-                              />
                             </div>
                           </div>
 
-                          <div className="w-14 shrink-0 flex flex-col items-end gap-1">
-                            <div className="h-1.5 w-full rounded-full bg-border overflow-hidden">
-                              <div className="h-full rounded-full bg-primary" style={{ width: `${rel.meter}%` }} />
+                          <div className="flex w-14 shrink-0 flex-col items-end gap-1">
+                            <div className="h-2 w-full overflow-hidden rounded-[4px] border-2 border-brick-border bg-brick-muted">
+                              <div
+                                className="h-full bg-brick-green"
+                                style={{ width: `${rel.meter}%` }}
+                              />
                             </div>
-                            <span className="text-[9px] tabular-nums font-mono text-text-muted">
-                              {rel.meter}%
+                            <span className="text-xs font-black tabular-nums text-text">
+                              {toBanglaDigits(rel.meter)}%
                             </span>
                           </div>
                         </button>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '@/lib/store/gameStore';
 import { localStorageStorage } from '@/lib/save/storage';
+import { CURRENT_SCHEMA_VERSION } from '@/lib/save/schema';
 import { BOND_MAX, BOND_PER_VISIT } from '@/lib/engine/family';
 
 beforeEach(() => {
@@ -106,6 +107,6 @@ describe('spendTimeWith (M4 #3 bond interaction)', () => {
     const raw = localStorageStorage.read();
     expect(raw).toBeTruthy();
     const parsed = JSON.parse(raw!) as { schemaVersion: number };
-    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
   });
 });

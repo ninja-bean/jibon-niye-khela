@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ageUp, checkForDeath } from '@/lib/engine/aging';
+import { ageUp, checkForDeath, syncStatHistoryEntry } from '@/lib/engine/aging';
 import {
   ACTIVITY_BUDGET_EXCEEDED_MESSAGE,
   applyLeisureTradeoff,
@@ -7,8 +7,14 @@ import {
   spendAction,
 } from '@/lib/engine/activity';
 import { createCharacter } from '@/lib/engine/character';
-import { resolveEventChoice } from '@/lib/engine/events/registry';
+import {
+  diffNumericStatDeltas,
+  resolveEventChoice,
+  snapshotNumericStats,
+} from '@/lib/engine/events/registry';
 import { BOND_MAX, BOND_PER_VISIT, ageFamilyMembers, birthChild, generateFamilyTree, relationLabel } from '@/lib/engine/family';
+import { religionCopyFor } from '@/lib/engine/religionCopy';
+import { toBanglaDigits } from '@/lib/engine/localize';
 import type { FamilyTree, FamilyRole } from '@/lib/engine/family';
 import { buildHeirFamilyTree, createHeirCharacter, eligibleHeirs, nextLifeSeed } from '@/lib/engine/legacy';
 import { buyAsset, sellAsset } from '@/lib/engine/events/categories/assets';
@@ -16,6 +22,7 @@ import { declareBankruptcy, depositSavings, repayLoan, takeLoan, withdrawSavings
 import { applyForJob, quitJob, workOvertime, suckUpToBoss, askForRaise } from '@/lib/engine/events/categories/career';
 import { commitCrime } from '@/lib/engine/events/categories/crime';
 import {
+  isJailed,
   prisonBail,
   prisonEscape,
   prisonFight,
@@ -23,11 +30,17 @@ import {
   prisonGym,
   prisonLibrary,
 } from '@/lib/engine/prison';
-import { applyToSchool, enrollAtUniversity, enterHigherEducation, studyHarder, hireTutor, dropOutOfSchool, skipClass, joinDebateClub } from '@/lib/engine/events/categories/education';
+import { applyToSchool, enrollAtUniversity, enterHigherEducation, setSscGroup, studyHarder, hireTutor, dropOutOfSchool, skipClass, joinDebateClub } from '@/lib/engine/events/categories/education';
 import type { MajorField } from '@/lib/engine/events/categories/education';
+import { selectAmbition } from '@/lib/engine/ambitions';
+import {
+  attemptStudyWorkAbroad,
+  collectAgeMilestones,
+  resolveSeniorLegacyChoice,
+} from '@/lib/engine/milestones';
 import { visitDoctor } from '@/lib/engine/events/categories/health';
 import { RNG } from '@/lib/engine/rng';
-import type { AssetKind, AvatarAppearance, Character, CustomCharacterOptions, Gender, LifeEventDef, LoanKind, MilestoneKind, Relation, RelationshipAction, Tone, WeddingStyle } from '@/lib/engine/types';
+import type { AmbitionId, AssetKind, AvatarAppearance, Character, CustomCharacterOptions, Gender, LifeEventDef, LoanKind, MilestoneKind, MilestoneModal, Relation, RelationshipAction, SscGroup, Tone, WeddingStyle } from '@/lib/engine/types';
 import {
   generateDatingPool,
   askOutCandidate,
@@ -107,8 +120,12 @@ const ROLE_TO_RELATION: Partial<Record<FamilyRole, Relation>> = {
   child: 'child',
 };
 
-/** Mirrors family-tree deaths onto the character's relationship array. */
-function syncRelationshipDeaths(character: Character, tree: FamilyTree | null): void {
+/** Mirrors family-tree deaths onto the character's relationship array cleanly. */
+function syncRelationshipDeaths(
+  character: Character,
+  tree: FamilyTree | null,
+  funeralKeys?: ReadonlySet<string>,
+): void {
   if (!tree) return;
   const familyTreeRoleFor: Partial<Record<Relation, FamilyRole>> = {
     mother: 'mother',
@@ -124,12 +141,26 @@ function syncRelationshipDeaths(character: Character, tree: FamilyTree | null): 
     const member = tree.members.find((m) => m.role === role && m.name === rel.name);
     if (member && !member.alive && rel.alive) {
       rel.alive = false;
+      if (rel.relation === 'spouse') {
+        character.flags = character.flags.filter((f) => f !== 'is_married' && f !== 'has_spouse');
+        if (!character.flags.includes('widowed')) character.flags.push('widowed');
+      }
+      // Atomic NPC death logging (BUG-06): when a funeral rite event is queued
+      // for this exact relative, resolving that event records the single history
+      // entry; only synthesize a fallback entry when no funeral was queued.
+      const key = `${member.role}:${member.name}`;
+      if (funeralKeys?.has(key)) continue;
+      const bereavementLine =
+        character.religion === 'hinduism'
+          ? `${rel.name} মারা গেছে। ওম শান্তি — অর আত্মার শান্তি কামনা করিলাম।`
+          : character.religion === 'christianity'
+            ? `${rel.name} পরলোকগমন করিয়াছে। ঈশ্বর অর আত্মাকে অনন্ত শান্তি দান করুন।`
+            : character.religion === 'buddhism'
+              ? `${rel.name} পরলোকগমন করিয়াছে। অর আত্মার শান্তিময় সদগতি কামনা করিলাম।`
+              : `${rel.name} মারা গেছে। দোয়া করিলাম অর আত্মার মাগফিরাতের জন্য!`;
       character.history.push({
         age: character.age,
-        text:
-          character.religion === 'hinduism'
-            ? `${rel.name} মারা গেছে। ওম শান্তি — অর আত্মার শান্তি কামনা করিলাম।`
-            : `${rel.name} মারা গেছে। দোয়া করিলাম অর আত্মার মাগফিরাতের জন্য!`,
+        text: bereavementLine,
         tone: 'bad',
       });
     }
@@ -145,18 +176,20 @@ function collectFuneralEvents(
   oldTree: FamilyTree | null,
   newTree: FamilyTree | null,
   character: Character
-): LifeEventDef[] {
-  if (!oldTree || !newTree) return [];
+): { events: LifeEventDef[]; deceasedKeys: Set<string> } {
+  if (!oldTree || !newTree) return { events: [], deceasedKeys: new Set() };
   const died = newTree.members.filter(
     (m) => !m.alive && oldTree.members.some((o) => o.id === m.id && o.alive)
   );
-  return died.map((m) =>
+  const deceasedKeys = new Set(died.map((m) => `${m.role}:${m.name}`));
+  const events = died.map((m) =>
     buildFuneralEvent({
       name: m.name,
-      roleLabel: relationLabel(m),
-      religion: character.religion === 'islam' ? 'islam' : 'hinduism',
+      roleLabel: relationLabel(m, character.religion),
+      religion: character.religion,
     })
   );
+  return { events, deceasedKeys };
 }
 
 /**
@@ -228,6 +261,8 @@ export interface GameStoreState {
   isGeneratingEvent: boolean;
   /** Babies due from the last age-up (transient — not persisted). */
   pendingBirths: PendingBirth[];
+  /** Proactive lifecycle milestone decision modals (Phase 4.1). */
+  pendingMilestones: MilestoneModal[];
 }
 
 export type FamilyInteractionType = 'spend_time' | 'chitchat' | 'compliment' | 'ask_money' | 'gift';
@@ -247,14 +282,14 @@ export interface GameStoreActions {
   /** Advance one year asynchronously via the hybrid Gemini/fallback engine. */
   ageUpAsync(): Promise<boolean>;
   /** Resolve the current pending event with the player's choice. */
-  resolveCurrentChoice(choiceId: string): boolean;
+  resolveCurrentChoice(choiceId: string, expectedEventId?: string): boolean;
   /**
-   * Active-menu education action (DESIGN.md §5.1): begin either post-secondary
-   * path after school ends. Returns false when unavailable (dead, pending
-   * event, already studying/graduated, under 18, or an undergraduate with too
-   * low smarts). Sets `message` to the outcome either way.
+   * Active-menu education action: begin undergraduate, vocational, or graduate
+   * (Master's/MBA/FCPS/LLM) study.
    */
-  enrollHigherEducation(path: 'undergraduate' | 'vocational', major?: MajorField): boolean;
+  enrollHigherEducation(path: 'undergraduate' | 'vocational' | 'graduate', major?: MajorField): boolean;
+  /** Sets the SSC department (বিজ্ঞান / ব্যবসায় / মানবিক) at age 15+. */
+  chooseSscGroup(group: SscGroup): boolean;
   /** Active-menu education action (H): apply the child to a catalog school. */
   applyToSchool(schoolId: string): boolean;
   /** Active-menu education action (E — Part E): enroll at a real Dhaka university. */
@@ -377,6 +412,20 @@ export interface GameStoreActions {
   setAvatarAppearance(appearance: Partial<AvatarAppearance>): boolean;
   /** Name a baby from a pending birth and add them as a child relationship. */
   nameBaby(partnerRelId: string, name: string): void;
+  /** Pick or switch the player's lifelong ambition ("জীবনের স্বপ্ন"). */
+  pickAmbition(id: AmbitionId): boolean;
+  /** Resolve a queued lifecycle milestone modal choice without burning yearly budget. */
+  resolveMilestone(
+    milestoneId: string,
+    actionId: string,
+    payload?: {
+      schoolId?: string;
+      group?: SscGroup;
+      universityId?: string;
+      major?: MajorField;
+      ambitionId?: AmbitionId;
+    },
+  ): { ok: boolean; openTab?: 'school' | 'career' | 'assets' | 'romance' };
 }
 
 type GameStore = GameStoreState & GameStoreActions;
@@ -399,6 +448,7 @@ const initialState: GameStoreState = {
   isPaused: false,
   isGeneratingEvent: false,
   pendingBirths: [],
+  pendingMilestones: [],
 };
 
 function toSaveState(s: GameStoreState, character: Character): SaveState {
@@ -411,15 +461,26 @@ function toSaveState(s: GameStoreState, character: Character): SaveState {
  * against the character's traits + flags), appending it to recentEventHistory.
  */
 export function selectYearFallbacks(character: Character, seed: number): LifeEventDef[] {
+  const recentIds = Array.from(
+    new Set([
+      ...(character.recentEventIds ?? []),
+      ...(character.recentEventHistory ?? []).map((r) => r.id),
+    ]),
+  );
   const fallback = getFallbackEvent({
     age: character.age,
-    recentEventIds: (character.recentEventHistory ?? []).map((r) => r.id),
+    recentEventIds: recentIds,
     seed,
+    religion: character.religion,
     character,
   });
   if (!character.recentEventHistory) character.recentEventHistory = [];
   if (!character.recentEventHistory.some((r) => r.id === fallback.id)) {
     character.recentEventHistory.push({ id: fallback.id, age: character.age });
+  }
+  if (!character.recentEventIds) character.recentEventIds = [];
+  if (!character.recentEventIds.includes(fallback.id)) {
+    character.recentEventIds.push(fallback.id);
   }
   return [fallback];
 }
@@ -450,13 +511,23 @@ export const useGameStore = create<GameStore>()((set, get) => {
    * The outcome text becomes the banner message; rejected actions still
    * persist so consumed randomness never re-rolls the same failed attempt.
    */
+  const JAILED_LOCK_MESSAGE =
+    'তুমি এহন জেলে বন্দি! খালাস না পাওয়া পর্যন্ত এই কাজ বন্ধ — জেলের কামকাজ দেখো।';
+
   function runIdleAction(
-    op: (character: Character, rng: RNG) => { ok: boolean; text: string; tone?: Tone },
-    opts?: { leisure?: boolean },
+    op: (
+      character: Character,
+      rng: RNG,
+    ) => { ok: boolean; text: string; tone?: Tone; consumeActionOnFail?: boolean },
+    opts?: { leisure?: boolean; allowWhileJailed?: boolean },
   ): boolean {
     const s = get();
     if (!s.character || !s.character.alive || s.isPaused) return false;
     if (s.pendingEvents.length > 0) return false;
+    if (!opts?.allowWhileJailed && isJailed(s.character)) {
+      set({ message: null, rejection: JAILED_LOCK_MESSAGE, error: null });
+      return false;
+    }
     if (!canSpendAction(s.character)) {
       set({ message: null, rejection: ACTIVITY_BUDGET_EXCEEDED_MESSAGE, error: null });
       return false;
@@ -464,21 +535,27 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     const rng = makeRng(s.seed, s.rngState);
     const character = structuredClone(s.character);
+    const beforeStats = snapshotNumericStats(character);
     const result = op(character, rng);
 
-    if (result.ok) {
+    if (result.ok || result.consumeActionOnFail) {
       spendAction(character);
-      if (opts?.leisure) applyLeisureTradeoff(character);
+      if (result.ok && opts?.leisure) applyLeisureTradeoff(character);
     }
 
-    // Guaranteed timeline logging for EVERY idle action
+    const deltas = diffNumericStatDeltas(beforeStats, character);
+
+    // Guaranteed timeline logging + stat delta badges for EVERY idle action
     const lastHistory = character.history[character.history.length - 1];
     if (!lastHistory || lastHistory.text !== result.text) {
       character.history.push({
         age: character.age,
         text: result.text,
         tone: result.tone ?? (result.ok ? 'good' : 'neutral'),
+        ...(deltas.length > 0 ? { deltas } : {}),
       });
+    } else if (deltas.length > 0 && !lastHistory.deltas) {
+      lastHistory.deltas = deltas;
     }
 
     set({
@@ -495,12 +572,16 @@ export const useGameStore = create<GameStore>()((set, get) => {
   /**
    * Budget gate for the bespoke menu actions that bypass runIdleAction
    * (romance + school + career extras). Mirrors runIdleAction's guards and
-   * refuses once the year's 3 actions are spent.
+   * refuses once the year's 3 actions are spent or while jailed.
    */
   function assertBudgetAvailable(): boolean {
     const s = get();
     if (!s.character || !s.character.alive) return false;
     if (s.pendingEvents.length > 0) return false;
+    if (isJailed(s.character)) {
+      set({ message: null, rejection: JAILED_LOCK_MESSAGE, error: null });
+      return false;
+    }
     if (!canSpendAction(s.character)) {
       set({ message: null, rejection: ACTIVITY_BUDGET_EXCEEDED_MESSAGE, error: null });
       return false;
@@ -518,24 +599,30 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     hydrate() {
       if (get().isHydrated) return;
-      const save = loadSave(localStorageStorage);
-      if (save) {
-        set({
-          character: save.character,
-          seed: save.seed,
-          rngState: save.rngState,
-          pendingEvents: save.pendingEvents ?? [],
-          currentEventIndex: save.currentEventIndex ?? 0,
-          savedAt: save.savedAt,
-          message: null,
-          rejection: null,
-          error: null,
-          pendingSting: null,
-          stingToken: 0,
-          familyTree: save.familyTree ?? null,
-        });
+      try {
+        const save = loadSave(localStorageStorage);
+        if (save) {
+          set({
+            character: save.character,
+            seed: save.seed,
+            rngState: save.rngState,
+            pendingEvents: save.pendingEvents ?? [],
+            pendingMilestones: [],
+            currentEventIndex: save.currentEventIndex ?? 0,
+            savedAt: save.savedAt,
+            message: null,
+            rejection: null,
+            error: null,
+            pendingSting: null,
+            stingToken: 0,
+            familyTree: save.familyTree ?? null,
+          });
+        }
+      } catch {
+        localStorageStorage.clear();
+      } finally {
+        set({ isHydrated: true });
       }
-      set({ isHydrated: true });
     },
 
     newGame(seedOverride) {
@@ -548,13 +635,15 @@ export const useGameStore = create<GameStore>()((set, get) => {
         seed,
         rngState: rng.getState(),
         pendingEvents: [],
+        pendingBirths: [],
+        pendingMilestones: [],
         currentEventIndex: 0,
         lastOutcomeTone: null,
         pendingSting: null,
         stingToken: 0,
         familyTree,
         isPaused: false,
-        message: 'A new life begins…',
+        message: 'নতুন জীবন শুরু হইলো…',
         error: null,
       });
       persist();
@@ -571,13 +660,15 @@ export const useGameStore = create<GameStore>()((set, get) => {
         seed,
         rngState: rng.getState(),
         pendingEvents: [],
+        pendingBirths: [],
+        pendingMilestones: [],
         currentEventIndex: 0,
         lastOutcomeTone: null,
         pendingSting: null,
         stingToken: 0,
         familyTree,
         isPaused: false,
-        message: 'A custom life begins…',
+        message: 'নিজের সাজানো নতুন জীবন শুরু হইলো…',
         error: null,
       });
       persist();
@@ -603,6 +694,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
         s.familyTree && result.character.alive
           ? ageFamilyMembers(s.familyTree, result.character.age, rng)
           : s.familyTree;
+      const newMilestones = result.character.alive
+        ? collectAgeMilestones(s.character, result.character)
+        : [];
       // Pregnancy resolution (J): detect due pregnancies after ageUp.
       let nextPendingBirths = s.pendingBirths;
       if (result.character.alive) {
@@ -642,19 +736,20 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const peerInterestEvents: LifeEventDef[] = [];
       const partnerInitiativeEvents: LifeEventDef[] = [];
       if (result.character.alive) {
-        funeralEvents.push(...collectFuneralEvents(s.familyTree, familyTree, result.character));
+        const funeral = collectFuneralEvents(s.familyTree, familyTree, result.character);
+        funeralEvents.push(...funeral.events);
         dramaEvents.push(...collectRomanceDramaEvents(result.character, rng));
         peerInterestEvents.push(...collectPeerRomanceInterestEvents(result.character, rng));
         partnerInitiativeEvents.push(...collectPartnerInitiativeEvents(result.character, rng));
-        syncRelationshipDeaths(result.character, familyTree);
+        syncRelationshipDeaths(result.character, familyTree, funeral.deceasedKeys);
       }
 
-      // Context-first pipeline (B): engine-drawn events outrank the fallback on
-      // the sync path too. Engine events were already recorded in
-      // recentEventHistory by drawYearlyEvents, so only the fallback branch
-      // needs extra bookkeeping (handled by selectYearFallbacks).
+      // Milestone years (Ages 6, 15, 17, 19, graduation, 60) already give the
+      // player a dedicated celebratory decision card; avoid stacking routine
+      // random annual events on top so milestone -> ActiveMenu flows never block.
+      const hasMajorMilestone = newMilestones.length > 0;
       const events: LifeEventDef[] = [...funeralEvents, ...dramaEvents, ...peerInterestEvents, ...partnerInitiativeEvents];
-      if (result.character.alive) {
+      if (result.character.alive && !hasMajorMilestone) {
         events.push(
           ...(result.firedEvents.length > 0
             ? result.firedEvents
@@ -665,6 +760,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({
         character: result.character,
         pendingBirths: nextPendingBirths,
+        pendingMilestones: result.character.alive ? newMilestones : [],
         rngState: rng.getState(),
         pendingEvents: events,
         currentEventIndex: 0,
@@ -684,7 +780,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     async ageUpAsync() {
       const s = get();
       if (!s.character || !s.character.alive || s.isPaused || s.isGeneratingEvent) return false;
-      if (s.pendingEvents.length > 0) return false;
+      if (s.pendingEvents.length > 0 || s.pendingMilestones.length > 0) return false;
 
       const rng = makeRng(s.seed, s.rngState);
       const character = structuredClone(s.character);
@@ -700,6 +796,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
         s.familyTree && result.character.alive
           ? ageFamilyMembers(s.familyTree, result.character.age, rng)
           : s.familyTree;
+      const newMilestones = result.character.alive
+        ? collectAgeMilestones(s.character, result.character)
+        : [];
+      const nextPendingMilestones = result.character.alive
+        ? [...s.pendingMilestones, ...newMilestones]
+        : [];
       // Pregnancy resolution (J): detect due pregnancies after ageUp.
       let nextPendingBirths = s.pendingBirths;
       if (result.character.alive) {
@@ -739,11 +841,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const peerInterestEvents: LifeEventDef[] = [];
       const partnerInitiativeEvents: LifeEventDef[] = [];
       if (result.character.alive) {
-        funeralEvents.push(...collectFuneralEvents(s.familyTree, familyTree, result.character));
+        const funeral = collectFuneralEvents(s.familyTree, familyTree, result.character);
+        funeralEvents.push(...funeral.events);
         dramaEvents.push(...collectRomanceDramaEvents(result.character, rng));
         peerInterestEvents.push(...collectPeerRomanceInterestEvents(result.character, rng));
         partnerInitiativeEvents.push(...collectPartnerInitiativeEvents(result.character, rng));
-        syncRelationshipDeaths(result.character, familyTree);
+        syncRelationshipDeaths(result.character, familyTree, funeral.deceasedKeys);
       }
 
       if (!result.character.alive) {
@@ -751,6 +854,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
           character: result.character,
           rngState: rng.getState(),
           pendingBirths: [],
+          pendingMilestones: [],
           pendingEvents: [...result.firedEvents],
           currentEventIndex: 0,
           lastOutcomeTone: null,
@@ -766,15 +870,45 @@ export const useGameStore = create<GameStore>()((set, get) => {
         return true;
       }
 
-      // 1. Context events first (B): engine-drawn events outrank Gemini for this
-      //    year. No AI call, no spinner, and the events were already appended to
-      //    recentEventHistory by drawYearlyEvents. Funeral rites (Part D) lead.
-      if (result.firedEvents.length > 0 || funeralEvents.length > 0 || dramaEvents.length > 0 || peerInterestEvents.length > 0 || partnerInitiativeEvents.length > 0) {
+      // 1. Milestone years & priority drama/funeral events:
+      // If a celebratory lifecycle milestone fired this year (and no critical funeral/drama),
+      // skip routine AI/fallback event draws so clicking a milestone CTA -> ActiveMenu works cleanly.
+      const hasCriticalEvents =
+        funeralEvents.length > 0 ||
+        dramaEvents.length > 0 ||
+        peerInterestEvents.length > 0 ||
+        partnerInitiativeEvents.length > 0;
+
+      if (newMilestones.length > 0 && !hasCriticalEvents) {
         set({
           character: result.character,
           rngState: rng.getState(),
           familyTree,
           pendingBirths: nextPendingBirths,
+          pendingMilestones: nextPendingMilestones,
+          pendingEvents: [],
+          currentEventIndex: 0,
+          lastOutcomeTone: null,
+          pendingSting: null,
+          message: null,
+          rejection: null,
+          error: null,
+          isGeneratingEvent: false,
+        });
+        persist();
+        return true;
+      }
+
+      // Context events first (B): engine-drawn events outrank Gemini for this
+      // year. No AI call, no spinner, and the events were already appended to
+      // recentEventHistory by drawYearlyEvents. Funeral rites (Part D) lead.
+      if (result.firedEvents.length > 0 || hasCriticalEvents) {
+        set({
+          character: result.character,
+          rngState: rng.getState(),
+          familyTree,
+          pendingBirths: nextPendingBirths,
+          pendingMilestones: nextPendingMilestones,
           pendingEvents: [...funeralEvents, ...dramaEvents, ...peerInterestEvents, ...partnerInitiativeEvents, ...result.firedEvents],
           currentEventIndex: 0,
           lastOutcomeTone: null,
@@ -792,6 +926,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({
         character: result.character,
         pendingBirths: nextPendingBirths,
+        pendingMilestones: nextPendingMilestones,
         rngState: rng.getState(),
         familyTree,
         isGeneratingEvent: true,
@@ -810,8 +945,14 @@ export const useGameStore = create<GameStore>()((set, get) => {
       } catch {
         eventToFire = getFallbackEvent({
           age: result.character.age,
-          recentEventIds: (result.character.recentEventHistory ?? []).map((r) => r.id),
+          recentEventIds: Array.from(
+            new Set([
+              ...(result.character.recentEventIds ?? []),
+              ...(result.character.recentEventHistory ?? []).map((r) => r.id),
+            ]),
+          ),
           seed: s.seed + result.character.age,
+          religion: result.character.religion,
           character: result.character,
         });
       }
@@ -821,11 +962,16 @@ export const useGameStore = create<GameStore>()((set, get) => {
         if (!result.character.recentEventHistory.some((r) => r.id === eventToFire!.id)) {
           result.character.recentEventHistory.push({ id: eventToFire.id, age: result.character.age });
         }
+        if (!result.character.recentEventIds) result.character.recentEventIds = [];
+        if (!result.character.recentEventIds.includes(eventToFire.id)) {
+          result.character.recentEventIds.push(eventToFire.id);
+        }
       }
 
       set({
         character: result.character,
         pendingBirths: nextPendingBirths,
+        pendingMilestones: nextPendingMilestones,
         pendingEvents: [
           ...funeralEvents,
           ...dramaEvents,
@@ -844,32 +990,47 @@ export const useGameStore = create<GameStore>()((set, get) => {
       return true;
     },
 
-    resolveCurrentChoice(choiceId) {
+    resolveCurrentChoice(choiceId, expectedEventId) {
       const s = get();
       if (!s.character || !s.character.alive || s.isPaused) return false;
       if (s.pendingEvents.length === 0) return false;
 
       const event = s.pendingEvents[s.currentEventIndex];
       if (!event) return false;
+      if (expectedEventId && event.id !== expectedEventId) return false;
 
       const choice = event.choices.find((c) => c.id === choiceId) ?? null;
+      if (!choice) return false;
 
       const rng = makeRng(s.seed, s.rngState);
       const character = structuredClone(s.character);
+      const clonedTree = s.familyTree ? structuredClone(s.familyTree) : null;
       let dramaOutcome: { spouseId?: string; childBirthed?: boolean } | null = null;
+      let familyTree = clonedTree;
       if (event.drama) {
         dramaOutcome = resolveRomanceDramaChoice(character, event, choiceId, rng, s.familyTree);
       } else {
-        resolveEventChoice(character, event, choiceId);
+        const resolved = resolveEventChoice(character, event, choiceId, {
+          rng,
+          familyTree: clonedTree,
+        });
+        if (resolved.familyTree !== undefined && resolved.familyTree !== null) {
+          familyTree = resolved.familyTree;
+        }
       }
       checkForDeath(character, rng);
+      syncStatHistoryEntry(character);
 
       // A content event granted "has_child" (M5 #4): the new child joins the
       // household tree right here, so a birth is recorded even though events
       // only carry a flag. Runs on the same RNG stream as the resolve. NOT
-      // re-run when the resolver itself already birthed the child (Part I).
-      let familyTree = s.familyTree;
-      if (character.alive && familyTree && !dramaOutcome?.childBirthed) {
+      // re-run when the resolver itself already birthed the child (Part I or adoptChild).
+      if (
+        character.alive &&
+        familyTree &&
+        !dramaOutcome?.childBirthed &&
+        choice?.effects.familyAction?.type !== 'adoptChild'
+      ) {
         const hadChildBefore = s.character.flags.includes('has_child');
         if (!hadChildBefore && character.flags.includes('has_child')) {
           familyTree = birthChild(familyTree, character, rng);
@@ -984,7 +1145,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       let text = '';
       let ok = true;
 
-      const roleBangla = relationLabel(member);
+      const roleBangla = relationLabel(member, character.religion);
 
       switch (action) {
         case 'spend_time': {
@@ -1000,9 +1161,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
         case 'chitchat': {
           bondDelta = 3;
           happyDelta = 4;
+          const faithFestival = religionCopyFor(character.religion).festival;
           const topics = [
             `টং দোকানে বইসা লাল চা আর টোস্ট বিস্কুট খাইতে খাইতে পাড়ার নানা কিচ্ছা-কাহিনী নিয়া জমজমাট আড্ডা মারলা।`,
-            `পুরান ঢাকার সাকরাইন আর শবে বরাতের হালুয়া রুটির স্মৃতি নিয়া মেলা কথা হইল। দিলটা হালকা লাগল!`,
+            `পুরান ঢাকার সাকরাইন আর ${faithFestival}-র আনন্দের স্মৃতি নিয়া মেলা কথা হইল। দিলটা হালকা লাগল!`,
             `মহল্লার কার ঘরে কী হইল, কার পোলা কার লগে ঘুরল — এই নিয়া জম্পেশ গসিপ চলল।`,
           ];
           text = `${roleBangla} ${member.name}-এর লগে আড্ডা: ${rng.pick(topics)} (+৩ খাতির, +৪ সুখ)`;
@@ -1040,7 +1202,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
             moneyDelta = amount;
             happyDelta = 4;
             bondDelta = -2;
-            text = `${roleBangla} ${member.name}-এর কাছে হাত পাতলা। উনি পকেট থেইকা ৳${amount} বাইর কইরা দিলেন: 'এই নে, রাখ। ফালতু চুদুর বুদুর করবি না কইলাম!' (+৳${amount})`;
+            text = `${roleBangla} ${member.name}-এর কাছে হাত পাতলা। উনি পকেট থেইকা ৳${amount} বাইর কইরা দিলেন: 'এই নে, রাখ। ফালতু আড্ডাবাজি করবি না কইলাম!' (+৳${amount})`;
           } else {
             ok = false;
             happyDelta = -5;
@@ -1052,7 +1214,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
         case 'gift': {
           const cost = 200;
           if (character.money < cost) {
-            return { ok: false, message: `পকেটে ফুটো পয়সাও নাই (৳${cost} দরকার)! উপহার দিবা কেমনে?` };
+            return { ok: false, message: `পকেটে ফুটো পয়সাও নাই (৳${toBanglaDigits(cost)} দরকার)! উপহার দিবা কেমনে?` };
           }
           moneyDelta = -cost;
           bondDelta = 10;
@@ -1106,6 +1268,13 @@ export const useGameStore = create<GameStore>()((set, get) => {
       });
     },
 
+    chooseSscGroup(group) {
+      return runIdleAction((character) => {
+        const out = setSscGroup(character, group);
+        return { ok: out.ok, text: out.text, tone: out.tone };
+      });
+    },
+
     applyToSchool(schoolId) {
       return runIdleAction((character, rng) => {
         const out = applyToSchool(character, schoolId, rng);
@@ -1136,11 +1305,11 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     commitCrime(crimeId) {
       return runIdleAction((character, rng) => {
-        if (character.age < 10) {
-          return { ok: false, text: 'তুই এখনো পিচ্চি! দশ বছর না হইলে এই ধান্ধায় নামা যাইবো না, আগে বড় হ।' };
-        }
         const out = commitCrime(character, rng, crimeId);
-        return { ok: true, text: out.text };
+        if (out.arrested) {
+          return { ok: false, consumeActionOnFail: true, text: out.text, tone: 'bad' };
+        }
+        return { ok: out.reward > 0, text: out.text, tone: out.tone };
       });
     },
 
@@ -1148,42 +1317,42 @@ export const useGameStore = create<GameStore>()((set, get) => {
       return runIdleAction((character) => {
         const out = prisonBail(character);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     prisonGym() {
       return runIdleAction((character) => {
         const out = prisonGym(character);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     prisonLibrary() {
       return runIdleAction((character) => {
         const out = prisonLibrary(character);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     prisonFight() {
       return runIdleAction((character, rng) => {
         const out = prisonFight(character, rng);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     prisonGoodBehavior() {
       return runIdleAction((character, rng) => {
         const out = prisonGoodBehavior(character, rng);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     prisonEscape() {
       return runIdleAction((character, rng) => {
         const out = prisonEscape(character, rng);
         return { ok: out.ok, text: out.text };
-      });
+      }, { allowWhileJailed: true });
     },
 
     buyAsset(kind, options) {
@@ -1244,8 +1413,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     getDatingCandidates() {
       const s = get();
-      if (!s.character || !s.character.alive) return [];
-      const rng = makeRng(s.seed, s.rngState);
+      if (!s.character || !s.character.alive || isJailed(s.character)) return [];
+      // Salt candidate stream by age + pool prefix so candidate IDs never collide
+      // with sequential classmate/coworker/child generateId(rng) draws.
+      const rng = makeRng(s.seed, (s.rngState ^ (s.character.age * 2654435761)) >>> 0);
       return generateDatingPool(s.character, rng);
     },
 
@@ -1260,8 +1431,17 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const result = askOutCandidate(character, candidate, rng);
       if (result.ok) consumeBudget(character);
 
+      let familyTree = s.familyTree;
+      if (result.divorcedSpouseId && familyTree) {
+        familyTree = {
+          ...familyTree,
+          members: familyTree.members.filter((m) => m.id !== result.divorcedSpouseId),
+        };
+      }
+
       set({
         character,
+        familyTree,
         rngState: rng.getState(),
         message: result.ok ? result.text : null,
         rejection: result.ok ? null : result.text,
@@ -1743,6 +1923,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     doGymWorkout() {
       return runIdleAction((character, rng) => {
+        if (character.age < 14) {
+          return { ok: false, text: '১৪ বছর বয়স না হইলে জিম ও ভারী কসরত করা ঠিক না! আগে বড় হও।' };
+        }
         const cost = 150;
         if (character.money < cost) {
           return { ok: false, text: `জিম বা আখড়ায় ভর্তি হওয়ার মতো ৳${cost} পকেটে নাই!` };
@@ -1760,6 +1943,9 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     watchMovie() {
       return runIdleAction((character) => {
+        if (character.age < 10) {
+          return { ok: false, text: '১০ বছর বয়সের আগে একা সিনেমা হলে ঢুকতে দিবে না! বড় হও আগে।' };
+        }
         const cost = 250;
         if (character.money < cost) {
           return { ok: false, text: `সিনেমার টিকিট কাটার মতো ৳${cost} পকেটে নাই!` };
@@ -1773,15 +1959,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
 
     prayOrWorship() {
       return runIdleAction((character, rng) => {
-        const isMuslim = character.religion === 'islam';
         const karmaGain = rng.rangeInt(10, 18);
         const happyGain = rng.rangeInt(8, 14);
         character.reputation.karma = Math.min(100, character.reputation.karma + karmaGain);
         character.stats.happiness = Math.min(100, character.stats.happiness + happyGain);
 
-        const text = isMuslim
-          ? `তারা মসজিদে গিয়া খুশুখুজুর লগে নামাজ আদায় করলা এবং দেশ ও পরিবারের জন্য খাস দোয়া করলা। অন্তরে স্বর্গীয় প্রশান্তি নেমে আসলো! (+${karmaGain} কর্ম, +${happyGain} সুখ)`
-          : `ঢাকেশ্বরী জাতীয় মন্দিরে গিয়া দেবীর চরণে মাথা ঠেকাইয়া প্রণাম করলা ও পুষ্পাঞ্জলি দিলা। অন্তরে গভীর আত্মিক শান্তি পাইলা! (+${karmaGain} কর্ম, +${happyGain} সুখ)`;
+        const text = religionCopyFor(character.religion).worshipActionOutcome(karmaGain, happyGain);
         return { ok: true, text, tone: 'good' };
       });
     },
@@ -1826,20 +2009,21 @@ export const useGameStore = create<GameStore>()((set, get) => {
           seed: save.seed,
           rngState: save.rngState,
           pendingEvents: save.pendingEvents ?? [],
+          pendingBirths: [],
+          pendingMilestones: [],
           currentEventIndex: save.currentEventIndex ?? 0,
           savedAt: save.savedAt,
           lastOutcomeTone: null,
           pendingSting: null,
           stingToken: 0,
           familyTree: save.familyTree ?? null,
-          message: 'Save imported.',
+          message: 'সেভ ফাইল লোড করা হইছে।',
           error: null,
         });
         persist();
         return true;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : 'The save file could not be read.';
-        set({ error: message });
+      } catch {
+        set({ error: 'সেভ ফাইলটা পড়া যায় নাই বা ফরম্যাট ঠিক নাই।' });
         return false;
       }
     },
@@ -1864,12 +2048,15 @@ export const useGameStore = create<GameStore>()((set, get) => {
         seed: heirSeed,
         rngState: heirSeed >>> 0,
         pendingEvents: [],
+        pendingBirths: [],
+        pendingMilestones: [],
         currentEventIndex: 0,
         lastOutcomeTone: null,
         pendingSting: null,
         stingToken: s.stingToken + 1,
         familyTree,
-        message: `You carry on as ${heirCharacter.name} ${heirCharacter.surname}, ${heir.age} years young.`,
+        message: `নতুন প্রজন্ম শুরু — ${heirCharacter.name} ${heirCharacter.surname} (বয়স ${toBanglaDigits(heir.age)} বছর)-এর পথচলা শুরু হইলো!`,
+        rejection: null,
         error: null,
       });
       persist();
@@ -1899,9 +2086,22 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const s = get();
       if (!s.character || !s.character.alive) return false;
       const character = structuredClone(s.character);
+      const hairStyle =
+        appearance.hairStyle !== undefined
+          ? appearance.hairStyle
+          : character.appearance?.hairStyle;
+      const outfitStyle =
+        appearance.outfitStyle !== undefined
+          ? appearance.outfitStyle
+          : character.appearance?.outfitStyle;
+      const extra =
+        appearance.extra !== undefined ? appearance.extra : character.appearance?.extra;
       character.appearance = {
         hair: appearance.hair ?? character.appearance?.hair ?? 'cocoa',
         outfit: appearance.outfit ?? character.appearance?.outfit ?? 'sunshine',
+        ...(hairStyle !== undefined ? { hairStyle } : {}),
+        ...(outfitStyle !== undefined ? { outfitStyle } : {}),
+        ...(extra !== undefined ? { extra } : {}),
       };
       set({ character });
       persist();
@@ -1932,6 +2132,128 @@ export const useGameStore = create<GameStore>()((set, get) => {
       if (partner) partner.pregnantSinceAge = undefined;
       set({ character, familyTree, pendingBirths: remaining, message: result.text });
       persist();
+    },
+
+    pickAmbition(id) {
+      const s = get();
+      if (!s.character || !s.character.alive) return false;
+      const character = structuredClone(s.character);
+      const out = selectAmbition(character, id);
+      set({
+        character,
+        message: out.ok ? out.text : null,
+        rejection: out.ok ? null : out.text,
+        error: null,
+      });
+      persist();
+      return out.ok;
+    },
+
+    resolveMilestone(milestoneId, actionId, payload) {
+      const s = get();
+      if (!s.character || !s.character.alive) return { ok: false };
+      const target = s.pendingMilestones.find((m) => m.id === milestoneId);
+      if (!target) return { ok: false };
+
+      const rng = makeRng(s.seed, s.rngState);
+      const character = structuredClone(s.character);
+      const remaining = s.pendingMilestones.filter((m) => m.id !== milestoneId);
+
+      let ok = true;
+      let outcomeText: string | null = null;
+      let openTab: 'school' | 'career' | 'assets' | 'romance' | undefined;
+      let sting: MilestoneKind | null = null;
+
+      if (actionId === 'skip' || actionId === 'dismiss') {
+        set({
+          character,
+          pendingMilestones: remaining,
+          rngState: rng.getState(),
+          rejection: null,
+        });
+        persist();
+        return { ok: true };
+      }
+
+      if (milestoneId === 'age_6_primary' && actionId === 'apply_school' && payload?.schoolId) {
+        const out = applyToSchool(character, payload.schoolId, rng);
+        ok = out.accepted;
+        outcomeText = out.text;
+      } else if (milestoneId === 'age_15_ssc_group' && actionId === 'set_group' && payload?.group) {
+        const out = setSscGroup(character, payload.group);
+        ok = out.ok;
+        outcomeText = out.text;
+        if (payload.ambitionId) {
+          selectAmbition(character, payload.ambitionId);
+        }
+      } else if (milestoneId === 'age_17_hsc_college' && actionId === 'apply_college' && payload?.schoolId) {
+        const out = applyToSchool(character, payload.schoolId, rng);
+        ok = out.accepted;
+        outcomeText = out.text;
+      } else if (milestoneId === 'age_19_crossroads') {
+        if (actionId === 'open_university') {
+          if (payload?.universityId) {
+            const out = enrollAtUniversity(character, rng, payload.universityId, payload.major);
+            ok = out.accepted;
+            outcomeText = out.text;
+          } else {
+            openTab = 'school';
+          }
+        } else if (actionId === 'open_jobs') {
+          openTab = 'career';
+        } else if (actionId === 'start_business') {
+          const out = applyForJob(character, rng, 'side_business');
+          if (out.hired) {
+            outcomeText = out.text;
+          } else {
+            outcomeText = out.text;
+            openTab = 'career';
+          }
+        } else if (actionId === 'try_abroad') {
+          const out = attemptStudyWorkAbroad(character, rng);
+          ok = true; // resolution completes the milestone either way
+          outcomeText = out.text;
+        }
+      } else if (milestoneId === 'uni_graduation') {
+        sting = 'diploma';
+        if (actionId === 'open_jobs') {
+          openTab = 'career';
+        } else if (actionId === 'open_graduate') {
+          openTab = 'school';
+        } else if (actionId === 'start_business') {
+          const out = applyForJob(character, rng, 'side_business');
+          outcomeText = out.text;
+          if (!out.hired) openTab = 'career';
+        }
+      } else if (
+        milestoneId === 'age_60_retirement' &&
+        (actionId === 'retire' || actionId === 'consulting' || actionId === 'write_will')
+      ) {
+        const out = resolveSeniorLegacyChoice(character, actionId);
+        ok = out.ok;
+        outcomeText = out.text;
+      }
+
+      if (!ok) {
+        set({
+          rejection: outcomeText,
+          rngState: rng.getState(),
+        });
+        return { ok: false };
+      }
+
+      set({
+        character,
+        pendingMilestones: remaining,
+        rngState: rng.getState(),
+        message: outcomeText,
+        rejection: null,
+        pendingSting: sting ?? s.pendingSting,
+        stingToken: sting ? s.stingToken + 1 : s.stingToken,
+        error: null,
+      });
+      persist();
+      return { ok: true, openTab };
     },
 
     resetGame() {

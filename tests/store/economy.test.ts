@@ -51,6 +51,7 @@ describe('action economy (A: 3/yr budget)', () => {
       character:
         s.character && {
           ...s.character,
+          age: 20,
           money: 10_000,
           career: { jobId: 'warehouse', performance: 60, yearsAtJob: 1 },
         },
@@ -65,7 +66,7 @@ describe('action economy (A: 3/yr budget)', () => {
   it('leisure actions do not cost performance when unemployed', () => {
     useGameStore.getState().newGame(7);
     useGameStore.setState((s) => ({
-      character: s.character && { ...s.character, money: 10_000 },
+      character: s.character && { ...s.character, age: 20, money: 10_000 },
     }));
 
     expect(useGameStore.getState().doGymWorkout()).toBe(true);

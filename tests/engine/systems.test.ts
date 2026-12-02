@@ -53,9 +53,14 @@ describe('education engine (DESIGN.md §5.1)', () => {
     tickEducation(character, rng);
     expect(character.education.stage).toBe('high');
 
-    character.age = 18;
+    character.age = 17;
+    tickEducation(character, rng);
+    expect(character.education.stage).toBe('hsc');
+
+    character.age = 19;
     const out = tickEducation(character, rng);
-    expect(out?.text).toContain('School');
+    expect(out?.text).toContain('এইচএসসি পাস');
+    expect(out?.text).not.toContain('School');
     expect(character.education.enrolled).toBe(false);
     expect(character.flags).not.toContain('student');
   });
@@ -115,7 +120,7 @@ describe('education engine (DESIGN.md §5.1)', () => {
     character.education.enrolledAge = 16;
     character.flags.push('student');
     const result = tickEducation(character, rng);
-    expect(result?.text).toContain('graduate');
+    expect(result?.text).toContain('স্নাতক');
     expect(character.education.graduated).toBe(true);
     expect(character.education.enrolled).toBe(false);
     expect(character.flags).not.toContain('student');
@@ -242,7 +247,7 @@ describe('assets engine (DESIGN.md §5.5)', () => {
   it('buys a home outright when flush — no debt flag', () => {
     const { character, rng } = createCharacter(14);
     character.age = 30;
-    character.money = 100_000;
+    character.money = 2_000_000;
     const result = buyAsset(character, rng, 'home');
     expect(result.bought).toBe(true);
     expect(character.money).toBeGreaterThanOrEqual(0);
@@ -344,7 +349,11 @@ describe('crime engine (DESIGN.md §5.6)', () => {
         arrested += 1;
         expect(character.criminalRecord.length).toBeGreaterThan(0);
         expect(character.flags).toContain('criminal_record');
-        expect(character.flags).toContain('in_jail');
+        if (outcome.jailYears > 0) {
+          expect(character.flags).toContain('in_jail');
+        } else {
+          expect(character.flags).not.toContain('in_jail');
+        }
       } else {
         paid += 1;
         expect(outcome.reward).toBeGreaterThan(0);
@@ -431,17 +440,17 @@ describe('health engine (DESIGN.md §5.7, §11)', () => {
 });
 
 describe('systems tick through ageUp (init.md M5 #2)', () => {
-  it('a child reaches high school and leaves the student flag by 18', () => {
+  it('a child reaches high/hsc and leaves the student flag by 19', () => {
     const { character, rng } = createCharacter(22);
     character.age = 5;
     character.stats.health = 100;
     character.stats.happiness = 90;
     let guard = 0;
-    while (character.age < 18 && character.alive && guard < 20) {
+    while (character.age < 19 && character.alive && guard < 20) {
       ageUp(character, rng);
       guard += 1;
     }
-    expect(character.education.stage).toBe('high');
+    expect(character.education.stage).toBe('hsc');
     expect(character.flags).not.toContain('student');
   });
 

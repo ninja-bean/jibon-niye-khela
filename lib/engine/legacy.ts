@@ -12,6 +12,7 @@
 import { generateId } from './character';
 import { BOND_MAX, type FamilyMember, type FamilyTree, type FamilyRole } from './family';
 import { defaultFinance, liquidateEstate } from './finance';
+import { religionFlagFor } from './religionCopy';
 import { MONEY_MAX } from './stats';
 import type { RNG } from './rng';
 import type { Character, Stats, StatsHistoryPoint } from './types';
@@ -92,7 +93,7 @@ export function createHeirCharacter(
     age,
     alive: true,
     traits,
-    flags: [(parent.religion ?? 'islam') === 'hinduism' ? 'religion_hindu' : 'religion_muslim'],
+    flags: [religionFlagFor(parent.religion ?? 'islam')],
     religion: parent.religion ?? 'islam',
     reputation: { fame: 0, karma: inheritedKarma },
     education: { stage, enrolled: false, gpa: 3.0, major: '', graduated: false },
@@ -104,12 +105,12 @@ export function createHeirCharacter(
     history: [
       {
         age: Math.max(8, age - 12),
-        text: `${firstName} grew up in the shadow of a house that always smelled of ambitions.`,
+        text: `${firstName} উচ্চাকাঙ্ক্ষা আর বনেদি পারিবারিক ঐতিহ্যের ছায়ায় বড় হইলো।`,
         tone: 'neutral',
       },
       {
         age,
-        text: `${parent.name} ${parent.surname} passes on. The estate is split between the heirs — you take your share and a name to carry.`,
+        text: `${parent.name} ${parent.surname} পরলোকগমন করিলেন। উত্তরাধিকার বণ্টনের পর তুমি নিজের অংশ আর বংশের নাম কাঁধে তুইলা নিলা।`,
         tone: 'bad',
       },
     ],

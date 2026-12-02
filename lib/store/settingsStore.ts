@@ -103,13 +103,16 @@ export function createSettingsStore(
 
       hydrate() {
         if (get().isHydrated) return;
-        let raw: string | null = null;
+        let parsedObj: Partial<SettingsState> | null = null;
         try {
-          raw = storage.read();
+          const raw = storage.read();
+          if (raw) {
+            parsedObj = JSON.parse(raw) as Partial<SettingsState>;
+          }
         } catch {
-          raw = null;
+          parsedObj = null;
         }
-        const parsed = sanitize(raw ? JSON.parse(raw) : null);
+        const parsed = sanitize(parsedObj);
         set(parsed);
         audio.configure(toAudioConfig(parsed));
       },

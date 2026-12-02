@@ -11,6 +11,7 @@ import {
   getJobBoard,
   JOB_BOARD,
 } from '@/lib/engine/events/categories/career';
+import { annualLivingCost } from '@/lib/engine/finance';
 import { commitCrime, isJailed, tickCrime } from '@/lib/engine/events/categories/crime';
 import { getRelationshipState } from '@/lib/engine/events/registry';
 import {
@@ -76,10 +77,11 @@ describe('PART B — career salary persists into money (C-1)', () => {
     expect(hired.hired).toBe(true);
     const job = JOB_BOARD.find((j) => j.id === character.career.jobId)!;
     const expectedPay = annualSalary(job, character.career.performance, character.career.tier ?? 0);
+    const livingCost = annualLivingCost({ ...character, age: character.age + 1 });
 
     const moneyBefore = character.money;
     ageUp(character, rng);
-    expect(character.money).toBe(moneyBefore + expectedPay);
+    expect(character.money).toBe(moneyBefore + expectedPay - livingCost);
     expect(character.career.yearsAtJob).toBe(1);
   });
 
@@ -100,13 +102,13 @@ describe('PART B — career salary persists into money (C-1)', () => {
 describe('PART B — assets mutate money and flags (C-2)', () => {
   it('buying a home deducts cash, adds ownership + flag; selling restores the flag', () => {
     const character = makeCharacter(22, 30);
-    character.money = 200_000;
+    character.money = 2_000_000;
     const rng = new RNG(22);
 
     const before = character.money;
     const buy = buyAsset(character, rng, 'home');
     expect(buy.bought).toBe(true);
-    expect(character.money).toBe(before - 90_000);
+    expect(character.money).toBe(before - 1_800_000);
     expect(character.assets.some((a) => a.kind === 'home')).toBe(true);
     expect(character.flags).toContain('has_house');
 
@@ -210,14 +212,14 @@ describe('PART B — criminal record persists and gates eligibility (C-4)', () =
     const rng = new RNG(34);
     let out;
     for (let i = 0; i < 60; i++) {
-      out = commitCrime(character, rng, 'shoplift');
+      out = commitCrime(character, rng, 'burglary');
       if (out?.arrested) break;
     }
     expect(out?.arrested).toBe(true);
     expect(isJailed(character)).toBe(true);
     expect(character.flags).toContain('criminal_record');
     const entry = character.criminalRecord[character.criminalRecord.length - 1];
-    expect(entry.offense).toBe('shoplift');
+    expect(entry.offense).toBe('burglary');
     expect(entry.served).toBe(false);
     // still in-jail: no job can be taken, and the trust block holds even after release
     expect(applyForJob(character, rng, 'office_admin').hired).toBe(false);

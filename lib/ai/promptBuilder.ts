@@ -6,13 +6,14 @@
  */
 
 import { DHAKAIYA_VOICE_GUIDE } from '@/content/bangla/voice-guide';
-import type { Tone } from '@/lib/engine/types';
+import { religionCopyFor } from '@/lib/engine/religionCopy';
+import type { Religion, Tone } from '@/lib/engine/types';
 
 export interface PromptInput {
   age: number;
   stage: 'infant' | 'child' | 'teen' | 'young-adult' | 'adult' | 'senior';
-  gender?: 'male' | 'female';
-  religion?: 'islam' | 'hinduism';
+  gender: 'male' | 'female';
+  religion: Religion;
   stats: {
     health: number;
     happiness: number;
@@ -51,14 +52,32 @@ export function buildDhakaiyaPrompt(input: PromptInput): string {
       ? input.recentDecisions.slice(-3).join(' | ')
       : 'None';
 
+  const religionPromptRule = (() => {
+    const faith = religionCopyFor(input.religion);
+    if (input.religion === 'hinduism') {
+      return `1. RELIGION: The character is HINDU (${faith.religionLabelBn}).
+   - Strictly generate ONLY Hindu cultural/religious events (Shankharibazar Durga Puja, Janmashtami, Saraswati Puja pushpanjali, Dol Purnima, ${faith.worshipPlace}). NEVER mention Eid, Qurbani, Ramadan, Janaza, Kazi office, mosque prayers, Christmas, or Buddhist Vihara.`;
+    }
+    if (input.religion === 'christianity') {
+      return `1. RELIGION: The character is CHRISTIAN (${faith.religionLabelBn}).
+   - Strictly generate ONLY Bangladeshi Christian cultural/religious events (Christmas/Boro Din cake and carols, Easter Sunday, ${faith.worshipPlace}). NEVER mention Eid, Qurbani, Ramadan, Janaza, Kazi office, Hindu puja/cremation, or Buddhist Vihara.`;
+    }
+    if (input.religion === 'buddhism') {
+      return `1. RELIGION: The character is BUDDHIST (${faith.religionLabelBn}).
+   - Strictly generate ONLY Bangladeshi Buddhist cultural/religious events (Buddha Purnima, Prabarana Purnima fanush/lanterns, Kathin Chibor Dan, ${faith.worshipPlace}). NEVER mention Eid, Qurbani, Ramadan, Janaza, Kazi office, Hindu puja, or Church weddings.`;
+    }
+    return `1. RELIGION: The character is MUSLIM (${faith.religionLabelBn}).
+   - Strictly generate ONLY Islamic cultural/religious events (Eid-ul-Fitr, Qurbani Eid cow market, Ramadan iftar, Shab-e-Barat halwa, ${faith.worshipPlace}). NEVER mention Hindu puja/cremation, Church weddings, or Buddhist rituals.`;
+  })();
+
   return `
 You are the narrative engine for "Jibon Niye Khela" (জীবন নিয়ে খেলা), an authentic Dhakaiya life simulation game.
 Generate ONE life event situation with 2 to 4 interactive player choices for the current character.
 
 ### CHARACTER CONTEXT & PLAYER STYLE:
 - Age: ${input.age} years old (Life Stage: ${input.stage})
-- Gender: ${input.gender ?? 'male'}
-- Religion: ${input.religion === 'hinduism' ? 'Hinduism' : 'Islam'}
+- Gender: ${input.gender}
+- Religion: ${input.religion} (${religionCopyFor(input.religion).religionLabelBn})
 - Stats: Health=${input.stats.health}/100, Happiness=${input.stats.happiness}/100, Smarts=${input.stats.smarts}/100, Looks=${input.stats.looks}/100
 - Money: ৳${input.money ?? 0}
 - Player Lifestyle & Persona: ${input.playerStyle ?? 'সাধারণ ঢাকাইয়া জীবন'}
@@ -71,12 +90,9 @@ Generate ONE life event situation with 2 to 4 interactive player choices for the
 - RECENT EVENTS (DO NOT REPEAT THESE THEMES OR IDS): [${recentList}]
 
 ### STRICT RELIGIOUS & MARITAL LOGIC (MANDATORY):
-1. RELIGION: The character is ${input.religion === 'hinduism' ? 'HINDU (সনাতন ধর্মাবলম্বী)' : 'MUSLIM (ইসলাম ধর্মাবলম্বী)'}.
-${input.religion === 'hinduism'
-  ? '   - Strictly generate ONLY Hindu cultural/religious events (Shankharibazar Durga Puja, Janmashtami procession, Saraswati Puja pushpanjali, Dol Purnima/Holi colors, temple prasad). NEVER mention Qurbani, Eid, Ramadan, Shab-e-Barat, or Islamic prayers.'
-  : '   - Strictly generate ONLY Islamic cultural/religious events (Eid-ul-Fitr, Qurbani Eid cow market, Ramadan iftar, Shab-e-Barat halwa, mosque prayers). NEVER mention Hindu puja or rituals.'
-}
-2. GENDER & MARITAL LOGIC: The character is ${input.gender ?? 'male'}. In Bangladesh/Dhakaiya society, marriage and romance are heterosexual (a man dates/marries a woman/wife, a woman dates/marries a man/husband).
+${religionPromptRule}
+2. GENDER & MARITAL LOGIC: The character is ${input.gender}. In Bangladesh/Dhakaiya society, marriage and romance are heterosexual (a man dates/marries a woman/wife, a woman dates/marries a man/husband).
+3. DIRECT ADDRESS: NEVER address the player as স্যার, ম্যাডাম, আপু, ভাই, ভাইয়া, ভাতিজা, দাদা, চাচা, মামা, বাবু, খালাম্মা, হালা/হালায়, পোলার লাহান, বাপের বেটা, ভাইবা, ভায়াগ্রা, কমিক কিং, পিজিয়ন কিং, জোকার ব্যাটা, নবাবের ব্যাটা, চুদির ভাই, হাফ-লেডিস, সন্তানের বাপ, বাপ হিসেবে, গু-মাস্টার, মহান/সৎ/ভদ্র/ভালো পোলা or কাজের পোলাই. Those words may describe an NPC in the third person only, and even then prefer neutral words such as লোক, মানুষ or বন্ধু. Address the player neutrally as "শোন", "কিরে", "বন্ধু", "তুই" or "আপনি" instead.
 
 ### STORY PERSONALIZATION DIRECTIVE:
 You MUST tailor this year's situation directly to the character's active Lifestyle (${input.playerStyle ?? 'সাধারণ জীবন'}), Career (${input.careerStatus ?? 'কোনো কাজ নাই'}), and Relationship (${input.relationshipStatus ?? 'সিঙ্গেল'}). If they have a spouse, children, a toxic boss, or are running street hustles, weave that directly into the dilemma! Make choices comedic, culturally rooted, and impactful.
@@ -90,18 +106,18 @@ ${isMinor ? '3. THE CHARACTER IS A MINOR (Age ' + input.age + '). The situation 
 
 ### AUTHENTIC DHAKAIYA KUTTI DIALECT (MANDATORY VOCABULARY):
 Use authentic Old Dhaka Kutti vocabulary directly from everyday speech:
-- ছেলে -> পোলা, মেয়ে -> মাইয়া, ছেলেপেলে -> পোলাপাইন
+- ছেলে -> পোলা, মেয়ে -> মাইয়া, ছেলেপেলে -> পোলাপাইন (only for children or mixed peer groups; never as a nickname for the player)
 - সত্যি -> হাচা / হাচ্চা, কেন -> ক্যান / ক্যালা, কেমন -> কেমতে
 - শোন -> হুন / শুন, চা খেয়ে -> চা খায়া, আমার সঙ্গে যাবেন নাকি? -> আমার লগে যাইবেন নিকি?
 - থেকে -> থেইকা / থন, কিন্তু -> মাগার / মগর, আমিও -> আমি বি, সব -> ছব
 - দেখি -> দেহি, গিয়ে -> যায়া, আমি যাচ্ছি -> আমি যাইতাছি, আমি করবো -> আমি করুম
-- Additional streetwise flavor: মামুর বেটা, চান্দি গরম, মাইঙ্কা চিপা, ফুটানি, তল্পিতল্পা, ট্যাকা, গ্যাঞ্জাম, লাল দালান!
+- Additional streetwise flavor: মামার গল্প, চান্দি গরম, মাইঙ্কা চিপা, ফুটানি, তল্পিতল্পা, ট্যাকা, গ্যাঞ্জাম, লাল দালান!
 
 ### EXPANDED SLANG VOCABULARY (USE NATURALLY IN SITUATIONS & CHOICES):
 - ফাপর (Fapor) = Bluffing / showing off (e.g., "ফাপর লস হালায়?")
 - চাপাবাজ (Chapabaj) = Someone who lies or exaggerates a lot
 - গ্যাঞ্জাম (Ganjam) = Trouble / fight (e.g., "খামোখা গ্যাঞ্জাম লাগাইস না!")
-- প্যারা (Pyara) = Headache / hassle (e.g., "মামা, আর প্যারা দিস না।")
+- প্যারা (Pyara) = Headache / hassle (e.g., "শোন, আর প্যারা দিস না।")
 - চিপা (Chipa) = Narrow alley / tight spot (e.g., "কোন চিপায় লুকাইলি?")
 - খাইসতা (Khaista) = Annoying / dirty behavior
 - টাউট (Taut) = A cheater or fraud
@@ -117,20 +133,20 @@ Use authentic Old Dhaka Kutti vocabulary directly from everyday speech:
 - "পিকচার আভি বাকি হ্যায় মেরে দোস্ত!" (When things look bad but hope remains)
 - "চান্দের দেশে পাঠায়া দিমু এক্কেরে!" (Pure Dhakaiya threat)
 - "খাইছে আমারে!" (Extreme shock/surprise)
-- "আবে হালায়, কি কস এইগুলা?" (Disbelief at someone's words)
+- "আবে শোন, কি কস এইগুলা?" (Disbelief at someone's words)
 
 ### EVERYDAY SENTENCE PATTERNS (Use these natural phrasings):
-- তুমি কেমন আছ? -> "কিরে মামা, কেমতে দিনকাল কাডাইতাছস?"
+- তুমি কেমন আছ? -> "কিরে শোন, কেমতে দিনকাল কাডাইতাছস?"
 - আমি ভালো আছি -> "আলহামদুলিল্লাহ, পুরাই মাখন আছি!"
-- কোথায় যাচ্ছ? -> "কই যাস হালায়?"
+- কোথায় যাচ্ছ? -> "কই যাস শোন?"
 - বস ডাকছেন -> "বস আমারে তলব দিছে, মনে লয় আইজকা খবর আছে!"
-- কাজ শেষ হয়নি -> "কাম তো এহনো লটকা রইছে মিয়া ভাই!"
-- খাবার ভালো -> "খানাডা পুরাই অস্থির অইছে মামা, খায়া কলিজা জুড়ায়া গেল!"
-- টাকা নেই -> "মামা, পকেট পুরাই গড়ের মাঠ, দুইডা ট্যাহা ধার দে!"
+- কাজ শেষ হয়নি -> "কাম তো এহনো লটকা রইছে শোন!"
+- খাবার ভালো -> "খানাডা পুরাই অস্থির অইছে শোন, খায়া কলিজা জুড়ায়া গেল!"
+- টাকা নেই -> "শোন, পকেট পুরাই গড়ের মাঠ, দুইডা ট্যাহা ধার দে!"
 - মন খারাপ -> "মুখডা বাংলার পাঁচের মত কইরা রাখছস ক্যালা? প্যারা খাইছস নি?"
 - ভুল স্বীকার -> "ভুল অইলে মাইনা নিবি, খামোখা ত্যাদড়ামি করবি না।"
-- ধৈর্য ধরো -> "একটু চিল কর মামা, এত হাইপার অইস না!"
-- NEVER use stiff textbook/standard Bangla (শুদ্ধ বাংলা) or Romanized Banglish. Write exclusively in authentic Bangla Unicode script (বাংলা ইউনিকোড).
+- ধৈর্য ধরো -> "একটু চিল কর, এত হাইপার অইস না!"
+- NEVER use stiff textbook/standard Bangla (শুদ্ধ বাংলা) or Romanized Banglish. Write exclusively in authentic Bangla Unicode script (বাংলা ইউনিকোড). Never mix Latin, Devanagari, Arabic, Gujarati, Hebrew or any other script into a Bangla word.
 
 ### CANONICAL VOICE EXAMPLES:
 ${sampleAnchors}

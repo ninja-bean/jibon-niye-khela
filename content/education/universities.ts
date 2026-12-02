@@ -24,9 +24,12 @@ export interface UniversityDef {
 
 export const UNIVERSITIES: readonly UniversityDef[] = [
   { id: 'u_dhaka', name: 'ঢাকা বিশ্ববিদ্যালয়', area: 'রমনা', prestige: 2, tuition: 0, minSmarts: 55 },
+  { id: 'u_iba', name: 'আইবিএ (ঢাকা বিশ্ববিদ্যালয়)', area: 'নীলক্ষেত', prestige: 3, tuition: 0, minSmarts: 75, majors: ['business'] },
   { id: 'u_buet', name: 'বুয়েট', area: 'পলাশী', prestige: 3, tuition: 0, minSmarts: 70, majors: ['stem'] },
+  { id: 'u_dmc', name: 'ঢাকা মেডিকেল কলেজ', area: 'বকশীবাজার', prestige: 3, tuition: 0, minSmarts: 80, majors: ['medicine'] },
   { id: 'u_mitford', name: 'মিটফোর্ড মেডিকেল কলেজ', area: 'সদরঘাট', prestige: 3, tuition: 0, minSmarts: 80, majors: ['medicine'] },
   { id: 'u_jagannath', name: 'জগন্নাথ বিশ্ববিদ্যালয়', area: 'সদরঘাট', prestige: 1, tuition: 0, minSmarts: 40, majors: ['business', 'arts', 'law'] },
+  { id: 'u_national', name: 'জাতীয় বিশ্ববিদ্যালয় (সরকারি কলেজ)', area: 'গাজীপুর / ঢাকা', prestige: 1, tuition: 0, minSmarts: 40, majors: ['business', 'arts', 'law', 'stem'] },
   { id: 'u_northsouth', name: 'নর্থ সাউথ বিশ্ববিদ্যালয়', area: 'বসুন্ধরা', prestige: 3, tuition: 1200, minSmarts: 60, majors: ['business', 'stem'] },
   { id: 'u_brac', name: 'ব্র্যাক বিশ্ববিদ্যালয়', area: 'মোহাখালী', prestige: 2, tuition: 850, minSmarts: 55, majors: ['business', 'arts'] },
   { id: 'u_ewu', name: 'ইষ্ট ওয়েস্ট বিশ্ববিদ্যালয়', area: 'আফতাবনগর', prestige: 2, tuition: 900, minSmarts: 55, majors: ['business', 'arts'] },
@@ -41,7 +44,7 @@ export function findUniversityById(id: string): UniversityDef | undefined {
 }
 
 export const UNIVERSITY_PRESTIGE_LABELS: Record<UniversityPrestige, string> = {
-  1: 'সাধারণ ধাঁচের',
-  2: 'মধ্যম ধাঁচের',
-  3: 'নামকরা ব্যাচেলর',
+  1: 'সাধারণ বিশ্ববিদ্যালয়',
+  2: 'স্বনামধন্য বিশ্ববিদ্যালয়',
+  3: 'দেশসেরা বিশ্ববিদ্যালয়',
 };

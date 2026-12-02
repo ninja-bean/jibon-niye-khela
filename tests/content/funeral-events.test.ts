@@ -60,4 +60,16 @@ describe('Part D — religion-aware funeral rites', () => {
     expect(last.age).toBe(45);
     expect(last.text).toContain('আজিমপুর কবরস্থান');
   });
+
+  it('supports Christian and Buddhist funerals with authentic venues and 0 Islamic leaks', () => {
+    const christian = buildFuneralEvent({ name: 'রবার্ট গমেজ', roleLabel: 'বাবা', religion: 'christianity' });
+    expect(christian.choices).toHaveLength(3);
+    expect(christian.text).not.toMatch(/জানাজা|শ্মশান|কাজী/);
+    expect(christian.choices[1].outcomeText).toContain('তেজগাঁও গির্জা');
+
+    const buddhist = buildFuneralEvent({ name: 'অশোক বড়ুয়া', roleLabel: 'বাবা', religion: 'buddhism' });
+    expect(buddhist.choices).toHaveLength(3);
+    expect(buddhist.text).not.toMatch(/জানাজা|শ্মশান|কাজী/);
+    expect(buddhist.choices[1].outcomeText).toContain('ধর্মরাজিক বৌদ্ধ বিহার');
+  });
 });

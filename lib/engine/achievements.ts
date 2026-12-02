@@ -20,7 +20,7 @@ export interface RibbonDef {
 export const RIBBONS: readonly RibbonDef[] = [
   {
     id: 'long_life',
-    name: 'দীর্ঘায়ু বাবাজি',
+    name: 'দীর্ঘায়ু মুরব্বি',
     description: 'মোটে ৯০ বছর এই দুনিয়ায় ঘোরা-ফেরা করেছে.',
     evaluate: (c) => c.age >= 90,
   },
@@ -71,6 +71,18 @@ export const RIBBONS: readonly RibbonDef[] = [
     name: 'মহল্লার চেনা-জানা নাম',
     description: '৮০ পয়েন্ট খ্যাতি গড়া কইরা ফেলছে।',
     evaluate: (c) => c.reputation.fame >= 80,
+  },
+  {
+    id: 'kotipoti',
+    name: 'ঢাকার কোটিপতি',
+    description: 'হাতে বা নগদ পুঁজিতে ১ কোটি টাকা পার করছে।',
+    evaluate: (c) => c.money >= 10_000_000,
+  },
+  {
+    id: 'ambition_fulfilled',
+    name: 'জীবনের স্বপ্নপূরণ',
+    description: 'বেঁচে থাকতে থাকতেই ঠিক করা জীবনের বড় স্বপ্ন পূরণ করছে।',
+    evaluate: (c) => Boolean(c.ambition?.achieved) || c.flags.includes('ambition_fulfilled'),
   },
 ];
 

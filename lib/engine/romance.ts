@@ -7,18 +7,19 @@ export {
   HINDU_MALE_NAMES,
   HINDU_FEMALE_NAMES,
   HINDU_SURNAMES,
+  CHRISTIAN_MALE_NAMES,
+  CHRISTIAN_FEMALE_NAMES,
+  CHRISTIAN_SURNAMES,
+  BUDDHIST_MALE_NAMES,
+  BUDDHIST_FEMALE_NAMES,
+  BUDDHIST_SURNAMES,
+  religionNamePools,
 } from '@/content/names';
-import {
-  MUSLIM_MALE_NAMES,
-  MUSLIM_FEMALE_NAMES,
-  MUSLIM_SURNAMES,
-  HINDU_MALE_NAMES,
-  HINDU_FEMALE_NAMES,
-  HINDU_SURNAMES,
-} from '@/content/names';
+import { religionNamePools } from '@/content/names';
 import type { Character, Gender, LifeEventDef, Relationship, Religion, WeddingStyle } from './types';
 import { birthChild, type FamilyTree, type FamilyMember } from './family';
 import { generateId } from './character';
+import { religionCopyFor, spouseLabelFor } from './religionCopy';
 import { clamp } from './stats';
 import { RNG } from './rng';
 
@@ -83,21 +84,20 @@ const BANNED_FULL_NAMES = new Set([
   'taylor swift',
 ]);
 
-/** Generates a culturally authentic, 100% fictional name reusing the core name tables. */
+/** Generates a culturally authentic, 100% fictional name reusing the 4-faith name tables. */
 export function generateFictionalName(
   gender: Gender,
   rng: RNG,
   usedNames?: Set<string>,
   religion?: Religion
 ): string {
-  const malePool = religion === 'hinduism' ? HINDU_MALE_NAMES : MUSLIM_MALE_NAMES;
-  const femalePool = religion === 'hinduism' ? HINDU_FEMALE_NAMES : MUSLIM_FEMALE_NAMES;
-  const surnamePool = religion === 'hinduism' ? HINDU_SURNAMES : MUSLIM_SURNAMES;
+  const pools = religionNamePools(religion);
+  const firstPool = gender === 'male' ? pools.male : pools.female;
 
   let attempts = 0;
   while (attempts < 50) {
-    const first = gender === 'male' ? rng.pick(malePool) : rng.pick(femalePool);
-    const last = rng.pick(surnamePool);
+    const first = rng.pick(firstPool);
+    const last = rng.pick(pools.surnames);
     const full = `${first} ${last}`;
     if (BANNED_FULL_NAMES.has(full.toLowerCase())) {
       attempts++;
@@ -109,7 +109,7 @@ export function generateFictionalName(
     }
     attempts++;
   }
-  return `${gender === 'male' ? (religion === 'hinduism' ? 'অয়ন' : 'ফারহান') : (religion === 'hinduism' ? 'প্রমা' : 'তাসনিম')} ${rng.pick(surnamePool)}`;
+  return `${firstPool[0]} ${pools.surnames[0]}`;
 }
 
 /**
@@ -168,15 +168,26 @@ export function generateDatingPool(
   return pool;
 }
 
-/** Asks out a candidate to start dating / crush relationship. */
+export interface AskOutResult {
+  ok: boolean;
+  text: string;
+  relationship?: Relationship;
+  isAffair?: boolean;
+  discovered?: boolean;
+  divorcedSpouseId?: string;
+}
+
+/** Asks out a candidate to start dating / crush relationship (or পরকীয়া if already married). */
 export function askOutCandidate(
   character: Character,
   candidate: DatingCandidate,
   rng: RNG
-): { ok: boolean; text: string; relationship?: Relationship } {
+): AskOutResult {
   if (character.age < 13) {
-    return { ok: false, text: 'ইশ্! এতো কচি বয়সে প্রেমের ফরমায়েশ? নিজের প্যান্টের নাটাই আগে সামলাও!' };
+    return { ok: false, text: 'ইশ্! এতো কচি বয়সে প্রেমের ফরমায়েশ? আগে নিজের বই-খাতা আর পড়াশোনা সামলাও!' };
   }
+
+  const existingSpouse = character.relationships.find((r) => r.relation === 'spouse' && r.alive);
 
   // Acceptance check based on character looks, happiness, wealth, and celebrity difficulty
   let acceptanceThreshold = candidate.isCelebrity ? 65 : 45;
@@ -186,6 +197,7 @@ export function askOutCandidate(
   if (character.money < 100) acceptanceThreshold += 10;
   if (character.reputation.fame > 60 && candidate.isCelebrity) acceptanceThreshold -= 20;
   if (character.reputation.karma < 30) acceptanceThreshold += 15;
+  if (existingSpouse) acceptanceThreshold += 10;
 
   const roll = rng.rangeInt(1, 100);
   const accepted = roll >= acceptanceThreshold;
@@ -193,14 +205,14 @@ export function askOutCandidate(
   if (!accepted) {
     const rejectTexts = character.age < 18
       ? [
-          `${candidate.name} মুখ বাঁকা কইরা কইলো—"তোর মতো ক্যাবলা মার্কা পোলার লগে প্রেম? জীবনেও না, ভাগ!"`,
+          `${candidate.name} মুখ বাঁকা কইরা কইলো—"তোর মতো ক্যাবলা মার্কা মানুষের লগে প্রেম? জীবনেও না, ভাগ!"`,
           `${candidate.name} লজ্জা পাইয়া কইলো—"আরে ধুর, আমি তো তোমারে খালি পড়ার দোস্ত ভাবি!" কইয়া দৌড়ে ভাগলো।`,
-          `${candidate.name} আমতা আমতা কইরা কইলো—"সামনে এসএসসি পরীক্ষা, এহন আব্বা পিরিতের কথা শুনলে পিঠের চামড়া তুলবো!"`,
+          `${candidate.name} আমতা আমতা কইরা কইলো—"সামনে এসএসসি পরীক্ষা, এহন মুরব্বিরা পিরিতের কথা শুনলে পিঠের চামড়া তুলবো!"`,
           `${candidate.name} হাসিমুখে কইলো—"আমগো স্কুল বাস আইসা পড়ছে, আমি ভাগলাম!"`,
         ]
       : [
           `${candidate.name} তাচ্ছিল্য কইরা কইলো—"পকেটে ফুটা কড়ি নাই, আইসা পড়ছে প্রেম করতে! আগে নিজের পায়ে দাঁড়াও মিয়া!"`,
-          `${candidate.name} মুখ ঝামটা দিয়া কইলো—"হালায় দেখতে মাস্তানের লাহান, তোর লগে প্রেম করুম না, সোজা রাস্তা মাপো!"`,
+          `${candidate.name} মুখ ঝামটা দিয়া কইলো—"শোন, দেখতে মাস্তানের লাহান, তোর লগে প্রেম করুম না, সোজা রাস্তা মাপো!"`,
           `${candidate.name} মিষ্টি হাইসা কইলো—"দোস্ত, আমার লাইফে এহন প্রেম করার বিন্দুমাত্র টাইম নাই, সামনে অনেক কাজ!"`,
           `${candidate.name} কইলো—"তোমার লগে আমার মনের মিল হইবো না, তয় ফ্রেন্ড হিসেবে ভালো থাইকো!"`,
           `${candidate.name} মৃদু হাইসা জানাইলো যে সে অলরেডি অন্য কারো লগে সম্পর্কে আছে।`,
@@ -212,6 +224,7 @@ export function askOutCandidate(
 
   const isTeen = character.age < 18;
   const relationRole = isTeen ? 'crush' : 'dating';
+  const isAffair = Boolean(existingSpouse && !isTeen);
 
   // Defensive deduplication check: update existing record if already in relationships
   const existingIndex = character.relationships.findIndex(
@@ -225,6 +238,7 @@ export function askOutCandidate(
     targetRel.romanceStage = relationRole;
     targetRel.meter = clamp(targetRel.meter + 15);
     targetRel.alive = true;
+    if (isAffair) targetRel.isAffair = true;
   } else {
     targetRel = {
       id: candidate.id,
@@ -237,12 +251,59 @@ export function askOutCandidate(
       lastMetAge: character.age,
       romanceStage: relationRole,
       occupation: candidate.archetype,
+      ...(isAffair ? { isAffair: true } : {}),
       // Vitals derived from the candidate's generated stats so no extra RNG
       // draws perturb deterministic callers of askOutCandidate.
       health: clamp(candidate.looks + 5, 55, 100),
       happiness: clamp(candidate.smarts + 8, 55, 100),
     };
     character.relationships.push(targetRel);
+  }
+
+  if (isAffair && existingSpouse) {
+    character.reputation.karma = clamp(character.reputation.karma - 15);
+    if (!character.flags.includes('has_partner')) {
+      character.flags.push('has_partner');
+    }
+
+    const discoveryChance = 0.45 + (character.reputation.fame > 50 ? 0.2 : 0);
+    const discovered = rng.chance(discoveryChance);
+
+    if (discovered) {
+      existingSpouse.meter = clamp(existingSpouse.meter - 45);
+      character.stats.happiness = clamp(character.stats.happiness - 18);
+      character.reputation.fame = clamp(character.reputation.fame + 10);
+
+      let divorcedSpouseId: string | undefined;
+      let acceptText = `পরকীয়া ধরা পড়লো! ${existingSpouse.name} থাকতেও ${candidate.name}-এর সাথে গোপন সম্পর্ক শুরু করায় পুরা মহল্লায় কেলেঙ্কারি ছড়াইয়া পড়লো! (-১৫ কর্ম)`;
+
+      if (existingSpouse.meter < 25) {
+        divorcedSpouseId = existingSpouse.id;
+        severRomance(character, existingSpouse);
+        acceptText = `পরকীয়া ফাঁস! ${existingSpouse.name} তোর আর ${candidate.name}-এর গোপন ডেটিংয়ের খবর পাইয়া ক্ষোভে সংসার ভাইঙ্গা দিছে! (-১৫ কর্ম)`;
+      }
+
+      character.history.push({ age: character.age, text: acceptText, tone: 'bad' });
+      return {
+        ok: true,
+        text: acceptText,
+        relationship: targetRel,
+        isAffair: true,
+        discovered: true,
+        divorcedSpouseId,
+      };
+    }
+
+    character.stats.happiness = clamp(character.stats.happiness + 4);
+    const affairText = `পরকীয়া শুরু! ঘরে ${existingSpouse.name} থাকতেও চুপিচুপি ${candidate.name}-এর (${candidate.archetype}) সাথে গোপন প্রেম জুটাইলি। ধরা পড়লে বিচ্ছেদের ভয় থাকলোই! (-১৫ কর্ম)`;
+    character.history.push({ age: character.age, text: affairText, tone: 'neutral' });
+    return {
+      ok: true,
+      text: affairText,
+      relationship: targetRel,
+      isAffair: true,
+      discovered: false,
+    };
   }
 
   character.stats.happiness = clamp(character.stats.happiness + 12);
@@ -260,7 +321,7 @@ export function askOutCandidate(
     tone: 'good',
   });
 
-  return { ok: true, text: acceptText, relationship: targetRel };
+  return { ok: true, text: acceptText, relationship: targetRel, isAffair: false };
 }
 
 /** Transitions a dating relationship to an official exclusive partner (girlfriend/boyfriend/partner). */
@@ -269,11 +330,17 @@ export function makeOfficialPartner(
   relationshipId: string,
   rng: RNG
 ): { ok: boolean; text: string } {
+  const faith = religionCopyFor(character.religion);
   if (character.age < 18) {
-    return { ok: false, text: '১৮ বছরের আগে অফিসিয়াল লাইন? কাজী সাব আগে থাইকাই তোরে খেদাইয়া দেওয়ার হুশিয়ারি দিছে!' };
+    return { ok: false, text: `১৮ বছরের আগে অফিসিয়াল লাইন? ${faith.marriageAuthorityShort} আগে থাইকাই তোরে থামাইয়া দেওয়ার হুশিয়ারি দিছে!` };
   }
 
-  const rel = character.relationships.find((r) => r.id === relationshipId);
+  const existingSpouse = character.relationships.find((r) => r.relation === 'spouse' && r.alive);
+  if (existingSpouse) {
+    return { ok: false, text: 'ঘরে জীবনসঙ্গী থাকতে আলাদা অফিশিয়াল প্রেম সম্ভব না — এইটা পরকীয়া হিসেবেই গণ্য হইবো!' };
+  }
+
+  const rel = character.relationships.find((r) => r.id === relationshipId && r.alive);
   if (!rel || (rel.romanceStage !== 'dating' && rel.relation !== 'dating')) {
     return { ok: false, text: 'আগে তো এই মানুষটার লগে ডেটিংয়ের গাছটা লাগাও — তারপর পাকা ফলে লোভ দেখাও!' };
   }
@@ -282,12 +349,13 @@ export function makeOfficialPartner(
     rel.meter = clamp(rel.meter - 5);
     return {
       ok: false,
-      text: `${rel.name} কইলো—"এতো তাড়াহুড়ো কিসের মামা? আগে আরেকটু বুঝেশুনে নেই!"`,
+      text: `${rel.name} কইলো—"এতো তাড়াহুড়ো কিসের শোন? আগে আরেকটু বুঝেশুনে নেই!"`,
     };
   }
 
   rel.relation = 'partner';
   rel.romanceStage = 'partner';
+  rel.isAffair = false;
   rel.meter = clamp(rel.meter + 15);
   const happinessBoost = rng.rangeInt(8, 15);
   character.stats.happiness = clamp(character.stats.happiness + happinessBoost);
@@ -295,6 +363,45 @@ export function makeOfficialPartner(
   const msg = `${rel.name}-এর লগে মন খুইলা কথা কইয়া সম্পর্কের একটা পাকাপোক্ত নাম দিলা—এহন তোমরা অফিসিয়াল প্রেমিক-প্রেমিকা!`;
   character.history.push({ age: character.age, text: msg, tone: 'good' });
   return { ok: true, text: msg };
+}
+
+export interface WeddingTierOption {
+  style: Extract<WeddingStyle, 'simple_court' | 'family_ceremony' | 'grand_hall'>;
+  titleBn: string;
+  subtitleBn: string;
+  cost: number;
+}
+
+export const WEDDING_TOTAL_COST: Record<WeddingStyle, number> = {
+  simple_court: 5_000,
+  family_ceremony: 50_000,
+  grand_hall: 250_000,
+  kazi_office: 2_050,
+  community_center: 8_050,
+};
+
+export function getWeddingTierOptions(religion: Religion): WeddingTierOption[] {
+  const faith = religionCopyFor(religion);
+  return [
+    {
+      style: 'simple_court',
+      titleBn: 'সহজ কোর্ট / রেজিস্ট্রি',
+      subtitleBn: 'আইনি কাগজপত্রে সই ও সাদামাটা ঘরোয়া আংটি বদল',
+      cost: WEDDING_TOTAL_COST.simple_court,
+    },
+    {
+      style: 'family_ceremony',
+      titleBn: 'পারিবারিক ঐতিহ্যবাহী অনুষ্ঠান',
+      subtitleBn: `${faith.weddingVenue} · ${faith.weddingRitual}`,
+      cost: WEDDING_TOTAL_COST.family_ceremony,
+    },
+    {
+      style: 'grand_hall',
+      titleBn: 'গ্র্যান্ড কনভেনশন হল',
+      subtitleBn: `বিশাল কনভেনশন হল, ${faith.weddingRitual} ও মহা-ভোজ`,
+      cost: WEDDING_TOTAL_COST.grand_hall,
+    },
+  ];
 }
 
 /** Proposes marriage to an official partner. Requires age 18+, meter 65+, and funds for the chosen wedding style. */
@@ -305,30 +412,26 @@ export function proposeMarriage(
   rng: RNG,
   style: WeddingStyle = 'kazi_office'
 ): { ok: boolean; text: string } {
+  const faith = religionCopyFor(character.religion);
   if (character.age < 18) {
-    return { ok: false, text: 'বিয়া করার বয়স ১৮ হওয়ার আগে কাজী অফিস তোমারে খেদাইয়া দিবো!' };
+    return { ok: false, text: faith.underageMarriageStop };
   }
 
   const existingSpouse = character.relationships.find((r) => r.relation === 'spouse' && r.alive);
   if (existingSpouse) {
-    return { ok: false, text: 'ঘরে বউ/জামাই থাকতে আবার বিয়ার ধান্দা? চান্দি গরম নাকি!' };
+    return { ok: false, text: 'ঘরে জীবনসঙ্গী থাকতে দ্বিতীয় বিয়ার ধান্দা? চান্দি গরম নাকি!' };
   }
 
-  const rel = character.relationships.find((r) => r.id === relationshipId);
+  const rel = character.relationships.find((r) => r.id === relationshipId && r.alive);
   if (!rel || (rel.romanceStage !== 'partner' && rel.relation !== 'partner')) {
     return { ok: false, text: 'আগে তো অফিসিয়াল প্রেম করবা, হুট কইরা বিয়ার প্রস্তাব দিলে মাইর খাইবা!' };
   }
 
-  const RING_COST = 50;
-  const WEDDING_COST: Record<WeddingStyle, number> = {
-    kazi_office: 2_000,
-    community_center: 8_000,
-  };
-  const totalCost = RING_COST + WEDDING_COST[style];
+  const totalCost = WEDDING_TOTAL_COST[style];
   if (character.money < totalCost) {
     return {
       ok: false,
-      text: `আংটি, দাওয়াত আর আনুষ্ঠানিকতায় মোটে ৳${totalCost.toLocaleString()} খরচ লাগবো, মাগার পকেটে আছে খালি ৳${character.money.toLocaleString()}! আগে রোজগারের ধান্দা ধরো মিয়া!`,
+      text: `আংটি, দাওয়াত আর আনুষ্ঠানিকতায় মোটে ৳${totalCost.toLocaleString()} খরচ লাগবো, মাগার পকেটে আছে খালি ৳${character.money.toLocaleString()}! আগে রোজগারের ধান্দা ধরো!`,
     };
   }
 
@@ -353,8 +456,8 @@ export function proposeMarriage(
   }
 
   // Add spouse to FamilyTree if available
+  const spouseGender: Gender = character.gender === 'male' ? 'female' : 'male';
   if (familyTree) {
-    const spouseGender: Gender = character.gender === 'male' ? 'female' : 'male';
     const spouseMember: FamilyMember = {
       id: rel.id,
       name: rel.name,
@@ -369,11 +472,17 @@ export function proposeMarriage(
     familyTree.members.push(spouseMember);
   }
 
-const roleLabel = character.gender === 'male' ? 'বউ (স্ত্রী)' : 'বর (স্বামী)';
-  const successMsg =
-    style === 'community_center'
-      ? `আলো ঝলমলে সন্ধ্যায় লালবাগ কেল্লার সামনে আংটি বাড়াইয়া ${rel.name}-কে বড়সড় প্রস্তাব দিলা! খুশিতে সে রাজি হইলো। পুরান ঢাকার কমিউনিটি সেন্টারে শত-গোশত অতিথির সামনে গান-বাদ্য, নাচ-গান ও মহাআনন্দে বড়সড় বারা (walima) সহ বিয়া সম্পন্ন হইলো! সে তোমার ${roleLabel} হইলো!`
-      : `আলো ঝলমলে সন্ধ্যায় লালবাগ কেল্লার সামনে আংটি বাড়াইয়া ${rel.name}-কে বিয়ের প্রস্তাব দিলা! খুশিতে চোখ মুইছা সে কইলো—"হ হ, রাজি!" পরদিন কাজী অফিসে হাজির হইয়া আনুষ্ঠানিকভাবে নিকাহ সম্পন্ন হইলো এবং সে তোমার ${roleLabel} হইলো!`;
+  const roleLabel = spouseLabelFor(spouseGender, character.gender);
+  const ceremonyDescription =
+    style === 'grand_hall'
+      ? faith.grandHallCeremonyRite
+      : style === 'community_center'
+        ? `পুরান ঢাকার কমিউনিটি সেন্টারে শত-সহস্র অতিথির সামনে ${faith.weddingRitual} ও মহা-আনন্দে বিয়া সম্পন্ন হইলো!`
+        : style === 'family_ceremony'
+          ? faith.familyCeremonyRite
+          : faith.simpleCeremonyRite;
+
+  const successMsg = `আলো ঝলমলে সন্ধ্যায় লালবাগ কেল্লার সামনে আংটি বাড়াইয়া ${rel.name}-কে বিয়ের প্রস্তাব দিলা! খুশিতে চোখ মুইছা সে রাজি হইলো। ${ceremonyDescription} সে এখন তোমার ${roleLabel}!`;
   character.history.push({ age: character.age, text: successMsg, tone: 'good' });
 
   return { ok: true, text: successMsg };
@@ -389,7 +498,7 @@ export function cheatBranch(
   relationshipId: string,
   rng: RNG
 ): { ok: boolean; text: string; caught: boolean } {
-  const rel = character.relationships.find((r) => r.id === relationshipId);
+  const rel = character.relationships.find((r) => r.id === relationshipId && r.alive);
   if (!rel || (rel.relation !== 'partner' && rel.relation !== 'spouse')) {
     return { ok: false, text: 'পরকীয়া সারবার মতো মানুষ কই? আগে একটা প্রেম মনে-প্রাণে ঠিক করা শেখো!', caught: false };
   }
@@ -437,7 +546,7 @@ export function breakupOrDivorce(
   relationshipId: string,
   rng: RNG
 ): { ok: boolean; text: string } {
-  const rel = character.relationships.find((r) => r.id === relationshipId);
+  const rel = character.relationships.find((r) => r.id === relationshipId && r.alive);
   if (!rel || (rel.relation !== 'partner' && rel.relation !== 'spouse' && rel.relation !== 'dating')) {
     return { ok: false, text: 'ভাঙবার মতো সম্পর্কই নাই — কাঁচা হাতে পুকুরে ছাপড়া মারার লাহান অবস্থা!' };
   }
@@ -445,6 +554,7 @@ export function breakupOrDivorce(
   const wasSpouse = rel.relation === 'spouse';
   rel.relation = 'ex';
   rel.romanceStage = 'ex';
+  rel.isAffair = false;
   const meterDrop = rng.rangeInt(30, 40);
   rel.meter = clamp(rel.meter - meterDrop);
   const happinessDrop = rng.rangeInt(10, 20);
@@ -463,7 +573,7 @@ export function breakupOrDivorce(
       familyTree.members = familyTree.members.filter((m) => m.id !== rel.id);
     }
 
-    const divorceMsg = `কাজী অফিসে গিয়া ${rel.name}-এর লগে তালাকের কাগজ সই করলা। দেনমোহর আর দেনা-পাওনা বাবদ ৳${settlement} পরিশোধ কইরা তোমরা আলাদা হইয়া গেলা।`;
+    const divorceMsg = religionCopyFor(character.religion).divorceNarrative(rel.name, settlement);
     character.history.push({ age: character.age, text: divorceMsg, tone: 'bad' });
     return { ok: true, text: divorceMsg };
   }
@@ -552,7 +662,7 @@ export function tryForBaby(
 
   const rel = character.relationships.find((r) => r.id === relationshipId && r.alive);
   if (!rel || (rel.relation !== 'spouse' && rel.relation !== 'partner')) {
-    return { ok: false, text: 'গোয়ালঘরে বাছুর নাই তো! বাচ্চার খবর পাইতে আগে ঘরে নূতন বউ বা জামাই জোটানো লাগবো!' };
+    return { ok: false, text: 'বাচ্চার খবর পাইতে আগে ঘরে জীবনসঙ্গী বা মনের মানুষ জোটানো লাগবো!' };
   }
 
   if (rel.age > 48 || character.age > 55) {
@@ -581,7 +691,7 @@ export function tryForBaby(
   const EXPENSE = 350;
   character.money = Math.max(0, character.money - EXPENSE);
 
-  const blessing = character.religion === 'islam' ? 'আলহামদুলিল্লাহ!' : 'হরিবোল!';
+  const blessing = religionCopyFor(character.religion).babyBlessingExclamation;
   const pregnancyMsg = `${blessing} তোমার আর ${rel.name}-এর ঘরে শুভসংবাদ! চিকিৎসক কইলেন—"এহন নয় মাসের প্যাঁচ, ছোট্ট একটা জিনিস আসতাছে!" মহল্লায় এহনও গুঞ্জন, খবরটা পাইয়া তুই খুশিতে বাকবাকুম!`;
   character.history.push({ age: character.age, text: pregnancyMsg, tone: 'good' });
 
@@ -607,10 +717,8 @@ export function birthChildFromPregnancy(
     newMember = familyTree.members[familyTree.members.length - 1];
   }
 
-  const defaultBabyName =
-    character.religion === 'hinduism'
-      ? (options.gender === 'male' ? 'অয়ন' : 'প্রমা')
-      : (options.gender === 'male' ? 'আবরার' : 'মাইশা');
+  const faithPools = religionNamePools(character.religion);
+  const defaultBabyName = options.gender === 'male' ? faithPools.male[0] : faithPools.female[0];
   const childName = newMember ? newMember.name : options.name?.trim() || defaultBabyName;
   const childId = newMember ? newMember.id : generateId(rng);
 
@@ -638,7 +746,7 @@ export function birthChildFromPregnancy(
     character.flags.push('has_child');
   }
 
-  const blessing = character.religion === 'islam' ? 'আলহামদুলিল্লাহ!' : 'হরিবোল!';
+  const blessing = religionCopyFor(character.religion).babyBlessingExclamation;
   const partnerName = options.partnerName ?? 'সন্তানের মা-বাবা';
   const birthMsg = `${blessing} তোমার আর ${partnerName}-এর কোল আলো কইরা ফুটফুটে সন্তান "${childName}" দুনিয়ায় আইলো! মহল্লায় গরম গরম জিলাপি আর মিষ্টি বিলানো হইলো!`;
   character.history.push({ age: character.age, text: birthMsg, tone: 'good' });
@@ -666,7 +774,7 @@ export function callOrTextEx(
     const insults = [
       `${rel.name} ফোন তুইল্যাই ঝাড়ি মারলো—"তোর লজ্জা-শরম বলতে কিচ্ছু নাই? এতো রাতে ফোন দিয়া জ্বালাস ক্যান? নিজের চরকায় তেল দে, ভাগ!" কইয়া খটাস কইরা লাইন কাইটা দিল!`,
       `${rel.name}-রে টেক্সট পাঠাইলা। সে উত্তর দিলো—"আর একটা মেসেজ দিলে ভাইব্রাদার দিয়া পিটামু, ব্লক খাইলি!"`,
-      `${rel.name} বিরক্তি নিয়া কইলো—"মামা, নতুন জীবনে ভালো আছি। আমারে ফোন দিয়া আর ঘাটাবা না!"`,
+      `${rel.name} বিরক্তি নিয়া কইলো—"শোন, নতুন জীবনে ভালো আছি। আমারে ফোন দিয়া আর ঘাটাবা না!"`,
     ];
     text = rng.pick(insults);
     tone = 'bad';
@@ -1037,11 +1145,9 @@ export function resolveRomanceDramaChoice(
       character.stats.happiness = clamp(character.stats.happiness + 25);
       character.flags.push('is_married');
       if (!character.flags.includes('has_spouse')) character.flags.push('has_spouse');
-      const spouseLabel = character.gender === 'male' ? 'বউ (স্ত্রী)' : 'বর (স্বামী)';
-      const rites =
-        character.religion === 'hinduism'
-          ? 'হলুদ, সিঁদুর আর মালা বদলের পর বিধিমতে সাত পাকে বেঁধে গেলো সংসার!'
-          : 'পরদিন কাজী অফিসে হাজির হইয়া আনুষ্ঠানিকভাবে নিকাহ সম্পন্ন হইলো!';
+      const spouseGender: Gender = character.gender === 'male' ? 'female' : 'male';
+      const spouseLabel = spouseLabelFor(spouseGender, character.gender);
+      const rites = religionCopyFor(character.religion).simpleCeremonyRite;
       character.history.push({
         age: character.age,
         text: `হঠাৎ প্রস্তাব আসলো—আর তুমি হাসিমুখে রাজি! ${rites} ${rel.name} এখন তোমার ${spouseLabel}।`,

@@ -25,7 +25,7 @@ function partnerOf(character: Character, id: string): { name: string; relation: 
 
 export function buildRomanceDramaEvent(character: Character, drama: RomanceDrama): LifeEventDef {
   if (drama.kind === 'npc_affair') {
-    const { name, relation } = partnerOf(character, drama.relationshipIds[0]);
+    const { name } = partnerOf(character, drama.relationshipIds[0]);
     const choices: EventChoice[] = [
       {
         id: 'affair_forgive',
@@ -52,7 +52,7 @@ export function buildRomanceDramaEvent(character: Character, drama: RomanceDrama
 
     return {
       id: `npc_affair_${drama.relationshipIds[0]}`,
-      text: `সন্দেহের ছুরি বুকের মধ্যে ঘুরাইয়া দিলো! ${name} (${relation})-র ফোনে অচেনা একজনের ভালোবাসার টেক্সট আর রঙিন স্টিকারের মিঠে বুলি ধরাই পড়লো। কেউ কইলো গুজব, কেউ কইলো সত্যি—তয় দুই হাতে সুখ খুঁজবার স্বভাবটা সবার লাহান নাজেহাল কাণ্ড। এবার হিসাব চাওয়ার পালা!`,
+      text: `সন্দেহের ছুরি বুকের মধ্যে ঘুরাইয়া দিলো! ${name}-র ফোনে অচেনা একজনের ভালোবাসার টেক্সট আর রঙিন স্টিকারের মিঠে বুলি ধরাই পড়লো। কেউ কইলো গুজব, কেউ কইলো সত্যি—তয় দুই হাতে সুখ খুঁজবার স্বভাবটা সবার লাহান নাজেহাল কাণ্ড। এবার হিসাব চাওয়ার পালা!`,
       minAge: 18,
       maxAge: 99,
       weight: 0,

@@ -442,20 +442,21 @@ describe('Peer vs classic relationship surfaces (G)', () => {
     expect(isPeerRelation('friend')).toBe(false);
   });
 
-  it('nonPeerRelationships keeps family/romance/friends and drops classmates & coworkers', () => {
+  it('nonPeerRelationships keeps family/romance/friends and drops classmates, former classmates & coworkers', () => {
     const { character } = createCharacter(30002);
     character.relationships.push(
       { id: 'm', relation: 'mother', name: 'Ammu', age: 40, alive: true, meter: 80, metAge: 0 },
       { id: 's', relation: 'spouse', name: 'Begum', age: 25, alive: true, meter: 90, metAge: 22 },
       { id: 'f', relation: 'friend', name: 'Rahim', age: 24, alive: true, meter: 60, metAge: 10 },
       { id: 'c1', relation: 'classmate', name: 'Karan', age: 13, alive: true, meter: 55, metAge: 12 },
+      { id: 'fc1', relation: 'former_classmate', name: 'Nadia', age: 15, alive: true, meter: 45, metAge: 10 },
       { id: 'c2', relation: 'coworker', name: 'Siraj', age: 30, alive: true, meter: 40, metAge: 25 },
     );
     const rail = nonPeerRelationships(character);
     expect(rail.some((r) => r.relation === 'mother')).toBe(true);
     expect(rail.some((r) => r.relation === 'spouse')).toBe(true);
     expect(rail.some((r) => r.relation === 'friend')).toBe(true);
-    expect(rail.some((r) => r.relation === 'classmate' || r.relation === 'coworker')).toBe(false);
+    expect(rail.some((r) => r.relation === 'classmate' || r.relation === 'former_classmate' || r.relation === 'coworker')).toBe(false);
     expect(peerRelationships(character, 'classmate').map((r) => r.id)).toEqual(['c1']);
     expect(peerRelationships(character, 'coworker').map((r) => r.id)).toEqual(['c2']);
   });

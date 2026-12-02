@@ -73,13 +73,16 @@ export function createAchievementsStore(
 
       hydrate() {
         if (get().isHydrated) return;
-        let raw: string | null = null;
+        let parsedObj: Partial<AchievementsState> | null = null;
         try {
-          raw = storage.read();
+          const raw = storage.read();
+          if (raw) {
+            parsedObj = JSON.parse(raw) as Partial<AchievementsState>;
+          }
         } catch {
-          raw = null;
+          parsedObj = null;
         }
-        set(raw ? sanitize(JSON.parse(raw) as Partial<AchievementsState>) : sanitize(null));
+        set(sanitize(parsedObj));
       },
 
       recordLife(character) {

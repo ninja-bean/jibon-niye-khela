@@ -16,6 +16,17 @@ import { careerTitle } from '@/lib/engine/events/categories/career';
 export const MILESTONE_AGES: readonly number[] = [0, 6, 13, 18, 30, 60];
 export const MAX_AI_CALLS_PER_LIFE = 8;
 export const WILDCARD_CHANCE = 0.15; // 15% probability for non-milestone years
+export const AI_FETCH_TIMEOUT_MS = 2_500;
+
+let aiDisabledForSession = false;
+
+export function isAiDisabledForSession(): boolean {
+  return aiDisabledForSession;
+}
+
+export function resetAiSessionCircuitBreaker(): void {
+  aiDisabledForSession = false;
+}
 
 export interface OrchestratorResult {
   event: LifeEventDef;
@@ -87,6 +98,9 @@ function computeLifeEventSeed(character: Character, targetAge: number): number {
  * strictly reserving capacity for upcoming milestone ages before allowing wildcard rolls.
  */
 export function isEligibleForGemini(character: Character, targetAge: number): boolean {
+  // 0. Session circuit breaker tripped after 503/500/401
+  if (aiDisabledForSession) return false;
+
   // 1. Check client cooldowns
   if (isUnderCooldown().blocked) return false;
 
@@ -123,7 +137,12 @@ export async function fetchEventForYear(
   targetAge: number,
   targetTone: Tone = 'neutral',
 ): Promise<OrchestratorResult> {
-  const recentIds = (character.recentEventHistory ?? []).map((r) => r.id);
+  const recentIds = Array.from(
+    new Set([
+      ...(character.recentEventIds ?? []),
+      ...(character.recentEventHistory ?? []).map((r) => r.id),
+    ]),
+  );
   const lifeEventSeed = computeLifeEventSeed(character, targetAge);
 
   // 1. Check rationing eligibility
@@ -212,22 +231,32 @@ const careerStatus = character.education.enrolled
       recentDecisions,
     };
 
-    const res = await fetch('/api/generate-event', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), AI_FETCH_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await fetch('/api/generate-event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      if (res.status === 429) {
+      if (res.status === 503 || res.status === 500 || res.status === 401) {
+        aiDisabledForSession = true;
+      } else if (res.status === 429) {
         if (errData.errorType === 'RPD_EXHAUSTED' && typeof errData.retryAt === 'number') {
           setRpdCooldown(errData.retryAt);
         } else {
           setRpmCooldown(60_000);
         }
       } else {
-        // Validation failure, timeout, or server error -> short backoff
+        // Validation failure or transient error -> short backoff
         setRpmCooldown(30_000);
       }
 
@@ -237,6 +266,7 @@ const careerStatus = character.education.enrolled
         recentEventIds: recentIds,
         preferredTone: targetTone,
         seed: lifeEventSeed,
+        religion: character.religion,
         character,
       });
       return { event: fallback, source: 'fallback' };
@@ -245,6 +275,9 @@ const careerStatus = character.education.enrolled
     const data = await res.json();
     if (data.success && data.event) {
       return { event: data.event, source: 'gemini' };
+    }
+    if (data.errorType === 'KEY_MISSING') {
+      aiDisabledForSession = true;
     }
 
 // Response malformed -> fallback

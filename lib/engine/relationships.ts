@@ -29,14 +29,40 @@ function estrangedRefusal(name: string, rng: RNG): RelationshipActionResult {
 export const PEER_RELATIONS = ['classmate', 'coworker'] as const;
 export type PeerRelation = (typeof PEER_RELATIONS)[number];
 
-/** School/job peers are surfaced under ActiveMenu, not the classic relationship side. */
+/** School/job active peers surfaced inside ActiveMenu tabs. */
 export function isPeerRelation(relation: string): boolean {
   return relation === 'classmate' || relation === 'coworker';
 }
 
+/** Archived school peers that must stay out of classic family/romance rails. */
+export function isArchivedPeerRelation(relation: string): boolean {
+  return relation === 'former_classmate';
+}
+
+/** True for family, romantic bonds, friends, and exes (excludes active & former peers). */
+export function isClassicRelationship(relation: string): boolean {
+  return !isPeerRelation(relation) && !isArchivedPeerRelation(relation);
+}
+
+/**
+ * Transitions active classmates into `former_classmate` when moving between
+ * schooling stages (High -> HSC -> University -> Career) so younger school kids
+ * don't linger inside the active University/College classmate panel.
+ */
+export function archiveClassmates(character: Character): number {
+  let moved = 0;
+  for (const rel of character.relationships) {
+    if (rel.relation === 'classmate' && rel.alive) {
+      rel.relation = 'former_classmate';
+      moved += 1;
+    }
+  }
+  return moved;
+}
+
 /** Relationships shown on the classic relationship surfaces (family, romance, friends). */
 export function nonPeerRelationships(character: Character): Character['relationships'] {
-  return character.relationships.filter((r) => !isPeerRelation(r.relation));
+  return character.relationships.filter((r) => isClassicRelationship(r.relation));
 }
 
 /** Living peers of a given kind (classmates or coworkers) for the ActiveMenu sections. */
@@ -442,7 +468,8 @@ const COWORKER_JOB_IDS = [
 ] as const;
 
 function peerAge(character: Character, rng: RNG, spread: number): number {
-  return Math.max(5, Math.min(100, character.age + rng.rangeInt(-spread, spread)));
+  const effectiveSpread = character.age < 24 ? Math.min(spread, 1) : spread;
+  return Math.max(5, Math.min(100, character.age + rng.rangeInt(-effectiveSpread, effectiveSpread)));
 }
 
 function addPeer(character: Character, rng: RNG, relation: 'classmate' | 'coworker', spread: number, used: Set<string>): void {
@@ -513,7 +540,7 @@ export function askOutPeer(character: Character, relationshipId: string, rng: RN
     return { ok: false, text: 'একে তো অরকারে প্রেমের ধান্দা করলা না!', tone: 'neutral' };
   }
   if (character.age < 16) {
-    return { ok: false, text: 'এত কচি বয়সে প্রেম-ভালোবাসার চাওআ-পাওআ নাই বাপু!', tone: 'neutral' };
+    return { ok: false, text: 'এত কচি বয়সে প্রেম-ভালোবাসার চাওআ-পাওআ নাই শোন!', tone: 'neutral' };
   }
 
   if (rel.meter >= 60) {

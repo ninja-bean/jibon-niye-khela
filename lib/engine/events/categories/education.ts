@@ -11,8 +11,9 @@
 
 import type { RNG } from '@/lib/engine/rng';
 import { applyStatEffects } from '@/lib/engine/stats';
-import { seedClassmates } from '@/lib/engine/relationships';
-import type { Character, EducationSchool, EducationStage, EducationUniversity, Tone } from '@/lib/engine/types';
+import { isJailed } from '@/lib/engine/prison';
+import { archiveClassmates, seedClassmates } from '@/lib/engine/relationships';
+import type { Character, EducationSchool, EducationStage, EducationUniversity, SscGroup, Tone } from '@/lib/engine/types';
 import {
   defaultSchoolForStage,
   findSchoolById,
@@ -46,20 +47,79 @@ export interface SubjectMeta {
   minSmarts: number;
 }
 
-/** Higher-studies subjects (H): the player picks one, gated by smarts. */
+/** Higher-studies subjects (H): the player picks one, gated by smarts + SSC group. */
 export const SUBJECTS: Record<MajorField, SubjectMeta> = {
   stem: { label: 'ইঞ্জিনিয়ারিং / বিজ্ঞান', institute: 'বুয়েট', minSmarts: 70 },
-  medicine: { label: 'ডাক্তারি (এমবিবিএস)', institute: 'মিটফোর্ড মেডিকেল কলেজ', minSmarts: 80 },
+  medicine: { label: 'ডাক্তারি (এমবিবিএস)', institute: 'ঢাকা মেডিকেল কলেজ', minSmarts: 80 },
   law: { label: 'আইন বিভাগ', institute: 'ঢাকা বিশ্ববিদ্যালয়', minSmarts: 65 },
   business: { label: 'বাণিজ্য ও ব্যবসা', institute: 'ঢাকা বিশ্ববিদ্যালয়', minSmarts: 55 },
   arts: { label: 'সাহিত্য ও মানবিক', institute: 'জগন্নাথ বিশ্ববিদ্যালয়', minSmarts: 40 },
 };
 
-/** Subjects the player may currently take, given their smarts (smarts gate). */
+export const SSC_GROUPS: Record<
+  SscGroup,
+  { label: string; description: string; unlockedMajors: readonly MajorField[] }
+> = {
+  science: {
+    label: 'বিজ্ঞান বিভাগ',
+    description: 'ডাক্তারি, ইঞ্জিনিয়ারিং, ব্যবসায় ও মানবিক—সব দরজাই খোলা!',
+    unlockedMajors: ['stem', 'medicine', 'business', 'law', 'arts'],
+  },
+  commerce: {
+    label: 'ব্যবসায় শিক্ষা বিভাগ',
+    description: 'ব্যাংকিং, বিবিএ ও এমবিএ, হিসাববিজ্ঞান ও আইন বিভাগ।',
+    unlockedMajors: ['business', 'law', 'arts'],
+  },
+  arts: {
+    label: 'মানবিক বিভাগ',
+    description: 'সাংবাদিকতা, চলচ্চিত্র, সাহিত্য, সংগীত ও আইন বিভাগ।',
+    unlockedMajors: ['arts', 'law'],
+  },
+};
+
+export const GRADUATE_DEGREE_TITLES: Record<MajorField, string> = {
+  stem: 'এম.এসসি / এম.ইঞ্জিনিয়ারিং',
+  business: 'এমবিএ (MBA)',
+  medicine: 'এফসিপিএস / এমডি',
+  law: 'এলএলএম (LLM)',
+  arts: 'এম.এস.এস / এম.ফিল',
+};
+
+/** Marks a stage as completed in `education.completedStages`. */
+export function recordCompletedStage(character: Character, stage: EducationStage): void {
+  if (stage === 'none' || stage === 'preschool' || stage === 'dropped') return;
+  const list = character.education.completedStages ?? [];
+  if (!list.includes(stage)) {
+    character.education.completedStages = [...list, stage];
+  }
+}
+
+/** Converts internal [1.0, 4.0] GPA to authentic Bangladesh 5.00 GPA display string. */
+export function formatBdGpa(gpa: number): string {
+  const clamped = Math.max(1, Math.min(4, gpa || 1));
+  if (clamped >= 3.8) return 'GPA 5.00 (গোল্ডেন এ+)';
+  const scaled = Math.min(5, Math.max(1, (clamped / 4) * 5));
+  return `GPA ${scaled.toFixed(2)}`;
+}
+
+/** Sets the SSC department (Age 15 decision) cleanly. */
+export function setSscGroup(character: Character, group: SscGroup): EducationOutcome & { ok: boolean } {
+  character.education.sscGroup = group;
+  const meta = SSC_GROUPS[group];
+  const text = `এসএসসি শাখা হিসেবে ${meta.label} বেছে নিলা — ${meta.description}`;
+  character.history.push({ age: character.age, text, tone: 'good' });
+  return { ok: true, text, tone: 'good' };
+}
+
+/** Subjects the player may currently take, given smarts + chosen SSC group (when set). */
 export function eligibleSubjects(character: Character): MajorField[] {
-  return (Object.keys(SUBJECTS) as MajorField[]).filter(
-    (m) => character.stats.smarts >= SUBJECTS[m].minSmarts,
-  );
+  const group = character.education.sscGroup;
+  const allowedByGroup = group ? SSC_GROUPS[group].unlockedMajors : null;
+  return (Object.keys(SUBJECTS) as MajorField[]).filter((m) => {
+    if (character.stats.smarts < SUBJECTS[m].minSmarts) return false;
+    if (allowedByGroup && !allowedByGroup.includes(m)) return false;
+    return true;
+  });
 }
 
 function subjectByMajor(major: MajorField): string {
@@ -75,10 +135,13 @@ function toEducationUniversity(def: UniversityDef): EducationUniversity {
 }
 
 export const SCHOOL_START_AGE = 6;
-export const SCHOOL_END_AGE = 17;
+export const SCHOOL_END_AGE = 18;
+export const HIGHER_ED_MIN_AGE = 18;
 export const UNDERGRAD_YEARS = 4;
+export const GRADUATE_YEARS = 2;
 export const VOCATIONAL_YEARS = 2;
 export const UNDERGRAD_TUITION = 1_200;
+export const GRADUATE_TUITION = 15_000;
 export const VOCATIONAL_TUITION = 250;
 export const GPA_HIGH = 3.5;
 export const GPA_LOW = 1.7;
@@ -87,6 +150,7 @@ const SCHOOL_STAGES: { age: number; stage: EducationStage }[] = [
   { age: 6, stage: 'elementary' },
   { age: 12, stage: 'middle' },
   { age: 15, stage: 'high' },
+  { age: 17, stage: 'hsc' },
 ];
 
 const SCHOOL_STAGE_FLAG: Record<EducationStage, string> = {
@@ -95,6 +159,7 @@ const SCHOOL_STAGE_FLAG: Record<EducationStage, string> = {
   elementary: 'education_elementary',
   middle: 'education_middle',
   high: 'education_high',
+  hsc: 'education_hsc',
   undergraduate: 'education_university',
   graduate: 'education_graduate',
   vocational: 'education_vocational',
@@ -140,11 +205,11 @@ function toggleStudentFlag(character: Character, enrolled: boolean): void {
   }
 }
 
-/** Post-secondary enrollment of the player's choosing (DESIGN.md §5.1). */
+/** Post-secondary enrollment of the player's choosing (undergraduate / graduate / vocational). */
 export function enterHigherEducation(
   character: Character,
   rng: RNG,
-  path: 'undergraduate' | 'vocational',
+  path: 'undergraduate' | 'vocational' | 'graduate',
   major?: MajorField,
 ): EducationOutcome & { accepted: boolean } {
   const e = character.education;
@@ -152,16 +217,60 @@ export function enterHigherEducation(
   if (!character.alive) {
     return { accepted: false, text: 'কফিনের ভেতর থাইকা ভর্তি-ফরম ভরার উপায় নাই মিয়া — তুমি তো উল্টা পানে গেছো!', tone: 'bad' };
   }
+  if (isJailed(character)) {
+    return { accepted: false, text: 'জেলের ভেতর বইসা উচ্চশিক্ষায় ভর্তি হওয়া যায় না! আগে খালাস পাও!', tone: 'bad' };
+  }
   if (e.enrolled) {
     return { accepted: false, text: 'তুমি তো অলরেডি পড়াশোনা করতাছো, ক্লাসে মন দেও!', tone: 'neutral' };
   }
-  if (e.graduated) {
-    return { accepted: false, text: 'পড়াশোনার পাট তো চুকাইয়া ফালাইছো, এহন কামাই-রুজির ধান্দা করো!', tone: 'neutral' };
+
+  // Graduate (Master's / MBA / FCPS / LLM / PhD) enrollment requires completed undergraduate study.
+  if (path === 'graduate') {
+    const hasUndergrad =
+      e.completedStages?.includes('undergraduate') ||
+      (e.stage === 'undergraduate' && e.graduated);
+    if (!hasUndergrad) {
+      return {
+        accepted: false,
+        text: 'মাস্টার্স / পোস্ট-গ্র্যাজুয়েট করতে হলে আগে অনার্স / স্নাতক শেষ করা লাগবে!',
+        tone: 'neutral',
+      };
+    }
+    if (e.completedStages?.includes('graduate') || (e.stage === 'graduate' && e.graduated)) {
+      return { accepted: false, text: 'তুমি তো অলরেডি মাস্টার্স / উচ্চতর ডিগ্রি শেষ কইরা ফেলছো!', tone: 'neutral' };
+    }
+    if (character.money < GRADUATE_TUITION) {
+      return {
+        accepted: false,
+        text: `মাস্টার্স / এমবিএ ভর্তি ফি ৳${GRADUATE_TUITION.toLocaleString()} পকেটে নাই! আগে কামাই কইরা আসো।`,
+        tone: 'neutral',
+      };
+    }
+    archiveClassmates(character);
+    const chosenMajor = (major ?? (e.major as MajorField)) || chooseMajor(character, rng);
+    const degLabel = GRADUATE_DEGREE_TITLES[chosenMajor] ?? 'মাস্টার্স';
+    character.money -= GRADUATE_TUITION;
+    e.stage = 'graduate';
+    e.enrolled = true;
+    e.graduated = false;
+    e.enrolledAge = character.age;
+    setMajor(character, chosenMajor);
+    toggleStudentFlag(character, true);
+    if (!hasFlag(character, 'education_graduate')) character.flags.push('education_graduate');
+    seedClassmates(character, rng, 3);
+    const msg = `${e.university?.name ?? 'বিশ্ববিদ্যালয়'}-তে ${degLabel} প্রোগ্রামে ভর্তি হইলা! গবেষণার নতুন দরজা খুইলা গেল!`;
+    character.history.push({ age: character.age, text: msg, tone: 'good' });
+    return { accepted: true, text: msg, tone: 'good' };
   }
-  if (character.age < SCHOOL_END_AGE) {
-    return { accepted: false, text: 'স্কুল তো এখনও শ্যাষ হয় নাই, আগেই এতো বড় খোয়াব দেইখো না!', tone: 'neutral' };
+
+  if (e.graduated) {
+    return { accepted: false, text: 'পড়াশোনার পাট তো চুকাইয়া ফালাইছো, এহন মাস্টার্স বা কামাই-রুজির ধান্দা করো!', tone: 'neutral' };
+  }
+  if (character.age < HIGHER_ED_MIN_AGE) {
+    return { accepted: false, text: 'স্কুল-কলেজ তো এখনও শ্যাষ হয় নাই, আগেই এতো বড় খোয়াব দেইখো না!', tone: 'neutral' };
   }
   if (path === 'vocational') {
+    archiveClassmates(character);
     e.stage = 'vocational';
     e.enrolled = true;
     e.enrolledAge = character.age;
@@ -170,6 +279,7 @@ export function enterHigherEducation(
     if (!hasFlag(character, 'education_vocational')) character.flags.push('education_vocational');
     applyStatEffects(character, { money: -VOCATIONAL_TUITION });
     if (character.money < 0 && !hasFlag(character, 'has_debt')) character.flags.push('has_debt');
+    seedClassmates(character, rng, 3);
     return {
       accepted: true,
       text: 'ঢাকা পলিটেকনিক ইনস্টিটিউটে কারিগরি কোর্সে ভর্তি হইলা। হাতে টেস্টার আর স্লাইরেঞ্জ নিয়া কাজের পাকা তালিম শুরু!',
@@ -180,12 +290,12 @@ export function enterHigherEducation(
   if (character.stats.smarts < 40 && !hasFlag(character, 'gpa_high')) {
     return {
       accepted: false,
-      text: 'ভর্তি অফিসের বড় কর্তা এক কাপ লাল চা খাইতে খাইতে কইলো—"মামা, এই নম্বরে তো এখানে চান্স হইবো না, অন্য কোথাও চেষ্টা মারো!"',
+      text: 'ভর্তি অফিসের বড় কর্তা এক কাপ লাল চা খাইতে খাইতে কইলো—"শোন, এই নম্বরে তো এখানে চান্স হইবো না, অন্য কোথাও চেষ্টা মারো!"',
       tone: 'neutral',
     };
   }
 
-  // A player-chosen subject must clear its own smarts gate (H).
+  // A player-chosen subject must clear its smarts & SSC-group gate.
   if (major && character.stats.smarts < SUBJECTS[major].minSmarts) {
     return {
       accepted: false,
@@ -193,7 +303,15 @@ export function enterHigherEducation(
       tone: 'neutral',
     };
   }
+  if (major && e.sscGroup && !SSC_GROUPS[e.sscGroup].unlockedMajors.includes(major)) {
+    return {
+      accepted: false,
+      text: `তোমার এসএসসি বিভাগ (${SSC_GROUPS[e.sscGroup].label}) থাইকা ${SUBJECTS[major].label} শাখায় ভর্তির সুযোগ নাই!`,
+      tone: 'neutral',
+    };
+  }
 
+  archiveClassmates(character);
   const chosen = major ?? chooseMajor(character, rng);
   e.stage = 'undergraduate';
   e.enrolled = true;
@@ -203,6 +321,7 @@ export function enterHigherEducation(
   if (!hasFlag(character, 'education_university')) character.flags.push('education_university');
   applyStatEffects(character, { money: -UNDERGRAD_TUITION });
   if (character.money < 0 && !hasFlag(character, 'has_debt')) character.flags.push('has_debt');
+  seedClassmates(character, rng, 3);
   return {
     accepted: true,
     text: `${subjectByMajor(chosen)} শাখায় ভর্তি পাইলা! টিউশন ফির ধাক্কা আছে, তয় ক্যাম্পাসে তোমার কদর এহন তুঙ্গে!`,
@@ -220,6 +339,9 @@ export function applyToSchool(
   schoolId: string,
   _rng: RNG,
 ): { accepted: boolean; text: string } {
+  if (isJailed(character)) {
+    return { accepted: false, text: 'জেলের গারদে বন্দি থাইকা স্কুলে ভর্তি হওয়া যাইবো না!' };
+  }
   const school = findSchoolById(schoolId);
   if (!school) return { accepted: false, text: 'ওই নামে কোনো স্কুলের খবর-কাগজেও খবর নাই মিয়া — সবুর কইরা সঠিক নাম খোঁজো!' };
 
@@ -261,35 +383,60 @@ export function tickEducation(character: Character, rng: RNG): EducationOutcome 
   const e = character.education;
   const age = character.age;
 
-  if (e.graduated || e.stage === 'dropped') return null;
+  if (e.stage === 'dropped') return null;
 
-  // Keep a living circle of classmates around for the peer interaction suite.
+  // Keep a living circle of classmates around while actively enrolled.
   if (e.enrolled) seedClassmates(character, rng, 3);
 
-  // Post-secondary countdown → graduation.
+  // Post-secondary countdown → graduation (vocational / undergraduate / graduate).
   if (e.enrolled && (e.stage === 'undergraduate' || e.stage === 'vocational' || e.stage === 'graduate')) {
-    const years = e.stage === 'vocational' ? VOCATIONAL_YEARS : UNDERGRAD_YEARS;
+    const years =
+      e.stage === 'vocational'
+        ? VOCATIONAL_YEARS
+        : e.stage === 'graduate'
+          ? GRADUATE_YEARS
+          : UNDERGRAD_YEARS;
     if (e.enrolledAge != null && age >= e.enrolledAge + years) {
       e.graduated = true;
       e.enrolled = false;
+      recordCompletedStage(character, e.stage);
       toggleStudentFlag(character, false);
-return {
-        text: e.stage === 'vocational'
-          ? 'ঢাকা পলিটেকনিকের কারিগরি ডিপ্লোমা শেষ কইরা সার্টিফিকেট হাতে পাইলা! এহন তুমি পুরাই ওস্তাদ কারিগর!'
-          : `মাথায় সমাবর্তনের কালো ক্যাপ পইরা ${e.university?.name ?? 'ভার্সিটি'} থিকা গ্র্যাজুয়েট (graduate) হইলা! মহল্লার পোলাপাইন কয়—"মামা তো এহন আস্ত শিক্ষিত জজ-ব্যারিস্টার!"`,
+      archiveClassmates(character);
+      if (e.stage === 'vocational') {
+        return {
+          text: 'ঢাকা পলিটেকনিকের কারিগরি ডিপ্লোমা শেষ কইরা সার্টিফিকেট হাতে পাইলা! এহন তুমি পুরাই ওস্তাদ কারিগর!',
+          tone: 'good',
+        };
+      }
+      if (e.stage === 'graduate') {
+        const degLabel = GRADUATE_DEGREE_TITLES[(e.major as MajorField) || 'arts'] ?? 'মাস্টার্স';
+        return {
+          text: `${e.university?.name ?? 'বিশ্ববিদ্যালয়'} থিকা ${degLabel} ডিগ্রি অর্জন করলা! গবেষণার ও উচ্চপদের দুনিয়ায় তোমার কদর এহন তুঙ্গে!`,
+          tone: 'good',
+        };
+      }
+      return {
+        text: `মাথায় সমাবর্তনের কালো ক্যাপ পইরা ${e.university?.name ?? 'ভার্সিটি'} থিকা স্নাতক হইলা! মহল্লার মানুষজন কয়—"এবার আসল ক্যারিয়ার গড়ার সময়!"`,
         tone: 'good',
       };
     }
     return null;
   }
 
-  // Compulsory schooling, ages 6–17.
+  if (e.graduated) return null;
+
+  // Compulsory schooling, ages 6–18: elementary (6-11) -> middle (12-14) -> high SSC (15-16) -> hsc College (17-18).
   if (age >= SCHOOL_START_AGE && age <= SCHOOL_END_AGE) {
     let target: EducationStage = 'elementary';
     for (const s of SCHOOL_STAGES) {
       if (age >= s.age) target = s.stage;
     }
-    const changed = e.stage !== target;
+    const prevStage = e.stage;
+    const changed = prevStage !== target;
+    if (changed && prevStage !== 'none' && prevStage !== 'preschool') {
+      recordCompletedStage(character, prevStage);
+      archiveClassmates(character);
+    }
     e.stage = target;
     const flag = SCHOOL_STAGE_FLAG[e.stage];
     if (flag && !hasFlag(character, flag)) character.flags.push(flag);
@@ -312,6 +459,7 @@ return {
       if (schoolStage && (!e.school || e.school.stage !== schoolStage)) {
         e.school = toEducationSchool(defaultSchoolForStage(schoolStage));
       }
+      seedClassmates(character, rng, 3);
       const sn = e.school?.name ?? 'সরকারি স্কুল';
       if (e.stage === 'elementary') {
         return {
@@ -325,19 +473,30 @@ return {
           tone: 'neutral',
         };
       }
+      if (e.stage === 'high') {
+        return {
+          text: `${sn}-তে এসএসসির পড়াশোনা শুরু হইলো! কোন বিভাগে পড়বা—বিজ্ঞান, ব্যবসায় নাকি মানবিক?`,
+          tone: 'neutral',
+        };
+      }
       return {
-        text: `${sn}-তে এসএসসির পড়াশোনা শুরু হইলো! মুরব্বিরা কইলো—"এহন যদি মন দিয়া না পড়স, বাপে কিন্তু দোকানে বসায় দিবো!"`,
-        tone: 'neutral',
+        text: `এসএসসি পাস কইরা (${formatBdGpa(e.gpa)}) ${sn}-এ এইচএসসি কলেজ জীবনে পা রাখলা!`,
+        tone: 'good',
       };
     }
   }
 
-  // School ends: the player chooses a post-secondary path (or work).
-  const inSchoolStages: EducationStage[] = ['elementary', 'middle', 'high'];
+  // College / HSC ends after age 18 (age 19+): the player chooses University, Career, Business, or Abroad.
+  const inSchoolStages: EducationStage[] = ['elementary', 'middle', 'high', 'hsc'];
   if (e.enrolled && inSchoolStages.includes(e.stage) && age > SCHOOL_END_AGE) {
+    recordCompletedStage(character, e.stage);
     e.enrolled = false;
     toggleStudentFlag(character, false);
-    return { text: 'স্কুলের পাট চুকাইলা (School is out)! এহন তো তুমি সাবালক, সামনে ভার্সিটিতে যাইবা নাকি রুজি-রোজগারে নামবা?', tone: 'neutral' };
+    archiveClassmates(character);
+    return {
+      text: `এইচএসসি পাস কইরা (${formatBdGpa(e.gpa)}) কলেজ জীবনের পাট চুকাইলা! এবার ভার্সিটি, চাকরি নাকি ব্যবসা—কোন পথে যাইবা?`,
+      tone: 'neutral',
+    };
   }
 
   return null;
@@ -365,14 +524,17 @@ export function enrollAtUniversity(
   if (!character.alive) {
     return { accepted: false, text: 'কফিনের ভেতর থাইকা ভার্সিটিতে যাওয়া হয় না মিয়া — তুমি তো উল্টো পানে গেছো!', tone: 'bad' };
   }
+  if (isJailed(character)) {
+    return { accepted: false, text: 'জেলে থাইকা ভার্সিটির ভর্তি পরীক্ষা দেওয়া যাইবো না! আগে মুক্তি পাও!', tone: 'bad' };
+  }
   if (e.enrolled) {
     return { accepted: false, text: 'তুমি তো অলরেডি কোনো প্রতিষ্ঠানে পড়তাছো, ক্লাসে মন দেও!', tone: 'neutral' };
   }
   if (e.graduated) {
     return { accepted: false, text: 'পড়াশোনার পাট তো চুকাইয়া ফালাইছো, এহন কামাই-রুজির ধান্দা করো!', tone: 'neutral' };
   }
-  if (character.age < SCHOOL_END_AGE) {
-    return { accepted: false, text: 'স্কুল তো এখনও শ্যাষ হয় নাই! আগেই ভার্সিটির খোয়াব দেখস, হালায়!', tone: 'neutral' };
+  if (character.age < HIGHER_ED_MIN_AGE) {
+    return { accepted: false, text: 'স্কুল-কলেজ তো এখনও শ্যাষ হয় নাই! আগেই ভার্সিটির খোয়াব দেখস ক্যারে!', tone: 'neutral' };
   }
   if (uni.minSmarts !== undefined && character.stats.smarts < uni.minSmarts) {
     return {
@@ -383,6 +545,13 @@ export function enrollAtUniversity(
   }
 
   const allowed = (uni.majors ?? Object.keys(SUBJECTS)) as MajorField[];
+  if (major && e.sscGroup && !SSC_GROUPS[e.sscGroup].unlockedMajors.includes(major)) {
+    return {
+      accepted: false,
+      text: `তোমার এসএসসি বিভাগ (${SSC_GROUPS[e.sscGroup].label}) থাইকা ${SUBJECTS[major].label} শাখায় ভর্তির সুযোগ নাই!`,
+      tone: 'neutral',
+    };
+  }
   const pickable = eligibleSubjects(character).filter((m) => allowed.includes(m));
   const chosen: MajorField =
     major && allowed.includes(major) && character.stats.smarts >= SUBJECTS[major].minSmarts
@@ -395,6 +564,7 @@ export function enrollAtUniversity(
     return { accepted: false, text: `ভর্তি ফি ৳${uni.tuition} দেবার পয়সা পকেটে নাই! আগে ট্যাকা কামা, পরে পড়া!`, tone: 'neutral' };
   }
 
+  archiveClassmates(character);
   character.money -= uni.tuition;
   e.stage = 'undergraduate';
   e.enrolled = true;
@@ -404,6 +574,7 @@ export function enrollAtUniversity(
   toggleStudentFlag(character, true);
   if (!hasFlag(character, 'education_university')) character.flags.push('education_university');
   if (character.money < 0 && !hasFlag(character, 'has_debt')) character.flags.push('has_debt');
+  seedClassmates(character, rng, 3);
 
   const prestigeLine = uni.prestige >= 2 ? ' নামকরা ভার্সিটি — পড়ালেখায় বেশি লাভ থাকবো!' : '';
   const text = `${uni.name} (${uni.area})-তে ভর্তি হইলা — ${subjectByMajor(chosen)} পড়া শুরু!${prestigeLine}`;
@@ -413,6 +584,9 @@ export function enrollAtUniversity(
 
 /** Studies harder to boost GPA and smarts at the cost of happiness. */
 export function studyHarder(character: Character): { ok: boolean; text: string } {
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের গারদে বইসা পড়াশোনা হয় না! জেল লাইব্রেরি ব্যবহার করো।' };
+  }
   if (!character.education.enrolled) {
     return { ok: false, text: 'তুমি তো কোনো শিক্ষাপ্রতিষ্ঠানে ভর্তিই নাই, পড়বা কী?' };
   }
@@ -428,6 +602,9 @@ export function studyHarder(character: Character): { ok: boolean; text: string }
 
 /** Hires a private tutor for specialized academic coaching. */
 export function hireTutor(character: Character): { ok: boolean; text: string } {
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের ভেতর প্রাইভেট টিউটর ডাকবা কীভাবে?' };
+  }
   if (!character.education.enrolled) {
     return { ok: false, text: 'ইশকুলে না পড়লে মাস্টার সাব কারে পড়াইবো?' };
   }
@@ -448,6 +625,9 @@ export function hireTutor(character: Character): { ok: boolean; text: string } {
 
 /** Drops out of school early to pursue life in the streets or odd jobs. */
 export function dropOutOfSchool(character: Character): { ok: boolean; text: string } {
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের ভেতর থাইকা স্কুল ছাড়ার দরখাস্ত নিয়া কী করবা?' };
+  }
   if (!character.education.enrolled) {
     return { ok: false, text: 'পড়াশোনার লগে তো তোমার চেনাশোনাই নাই — স্কুল ছাড়ার কথা কইবা কেমনে? আগে ভর্তি হইয়া আইসো!' };
   }
@@ -466,6 +646,9 @@ export function dropOutOfSchool(character: Character): { ok: boolean; text: stri
 
 /** Bangs class to hang out with the gang — a chill risk with a chance of being caught. */
 export function skipClass(character: Character, rng: RNG): { ok: boolean; text: string; tone: Tone } {
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের সেলে থাইকা ক্লাস বাংক মারার সুযোগ নাই!', tone: 'neutral' };
+  }
   if (!character.education.enrolled) {
     return { ok: false, text: 'তুমি তো কোনো শিক্ষাপ্রতিষ্ঠানে ভর্তিই নাই, ক্লাস বাংক মারবা কীভাবে?', tone: 'neutral' };
   }
@@ -490,8 +673,11 @@ export function skipClass(character: Character, rng: RNG): { ok: boolean; text: 
 
 /** Joins the school/college debate club — smarts up and a chance to win a prize. */
 export function joinDebateClub(character: Character, rng: RNG): { ok: boolean; text: string; tone: Tone } {
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের ভেতর থাইকা বিতর্ক ক্লাবে যোগ দেওয়া যাইবো না!', tone: 'neutral' };
+  }
   if (!character.education.enrolled) {
-    return { ok: false, text: 'ভর্তি না হইলে বিতর্ক ক্লাবে জায়গা পাইবা না বাপু!', tone: 'neutral' };
+    return { ok: false, text: 'ভর্তি না হইলে বিতর্ক ক্লাবে জায়গা পাইবা না শোন!', tone: 'neutral' };
   }
   if (character.age < 10) {
     return { ok: false, text: 'এত ছোট্ট বয়সে বিতর্ক মঞ্চে দাঁড়াইলে ভাষা বাঁধা খাইয়া যাইবো!', tone: 'neutral' };
@@ -522,4 +708,35 @@ export function joinDebateClub(character: Character, rng: RNG): { ok: boolean; t
   const text = `বিতর্ক ক্লাবে ভর্তি হইলা! রুটিনে তর্ক-বিতর্ক আর যুক্তিতাড়িত জবাব দেওয়ার অভ্যেস শুরু। জ্ঞান-বুদ্ধিতে এক কদম অগ্রগতি, কিন্তু সাময়িক জয় মিললো না।`;
   character.history.push({ age: character.age, text, tone: 'good' });
   return { ok: true, text, tone: 'good' };
+}
+
+/** Binding transition: expel the character from active schooling/university. */
+export function expelFromSchool(
+  character: Character,
+  reasonBn?: string,
+): { expelled: boolean; reasonBn?: string } {
+  if (!character.education.enrolled) {
+    return { expelled: false, reasonBn };
+  }
+  character.education.enrolled = false;
+  character.education.stage = 'dropped';
+  character.education.graduated = false;
+  toggleStudentFlag(character, false);
+  if (!hasFlag(character, 'education_expelled')) {
+    character.flags.push('education_expelled');
+  }
+  if (!hasFlag(character, 'unemployed') && !character.career.jobId) {
+    character.flags.push('unemployed');
+  }
+  return { expelled: true, reasonBn };
+}
+
+/** Binding transition: adjust GPA cleanly inside [1.0, 4.0]. */
+export function adjustGpa(character: Character, delta: number): { gpa: number } {
+  const next = Math.max(1.0, Math.min(4.0, Math.round((character.education.gpa + delta) * 10) / 10));
+  character.education.gpa = next;
+  character.flags = character.flags.filter((f) => f !== 'gpa_high' && f !== 'gpa_low');
+  if (next >= GPA_HIGH) character.flags.push('gpa_high');
+  else if (next <= GPA_LOW) character.flags.push('gpa_low');
+  return { gpa: next };
 }

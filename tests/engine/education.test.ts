@@ -123,12 +123,14 @@ describe('Education Extras (skipClass & joinDebateClub)', () => {
 });
 
 describe('School Catalog (H — catalog-style picking)', () => {
-  it('catalog has four options per compulsory stage', () => {
+  it('catalog has four options per compulsory stage and 5+ HSC colleges', () => {
     for (const stage of ['elementary', 'middle', 'high'] as const) {
       const byStage = SCHOOLS.filter((s) => s.stage === stage);
       expect(byStage.length).toBe(4);
       expect(new Set(byStage.map((s) => s.id)).size).toBe(4);
     }
+    const hsc = SCHOOLS.filter((s) => s.stage === 'hsc');
+    expect(hsc.length).toBeGreaterThanOrEqual(5);
   });
 
   it('prestigious schools carry more tuition and a smarts gate', () => {
@@ -141,15 +143,17 @@ describe('School Catalog (H — catalog-style picking)', () => {
     }
   });
 
-  it('stageForAge maps the schooling windows', () => {
+  it('stageForAge maps the schooling windows including high (15-16) and hsc (17-18)', () => {
     expect(stageForAge(6)).toBe('elementary');
     expect(stageForAge(11)).toBe('elementary');
     expect(stageForAge(12)).toBe('middle');
     expect(stageForAge(14)).toBe('middle');
     expect(stageForAge(15)).toBe('high');
-    expect(stageForAge(17)).toBe('high');
+    expect(stageForAge(16)).toBe('high');
+    expect(stageForAge(17)).toBe('hsc');
+    expect(stageForAge(18)).toBe('hsc');
     expect(stageForAge(5)).toBeNull();
-    expect(stageForAge(18)).toBeNull();
+    expect(stageForAge(19)).toBeNull();
   });
 
   it('applyToSchool rejects when the age does not match the stage', () => {

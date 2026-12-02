@@ -39,6 +39,8 @@ for (const e of ALL_EVENTS) {
 const ENGINE_GRANTED = new Set([
   'religion_muslim',
   'religion_hindu',
+  'religion_christian',
+  'religion_buddhist',
   'has_spouse',
   'is_married',
   'has_partner',
@@ -81,9 +83,12 @@ const ENGINE_GRANTED = new Set([
   'education_elementary',
   'education_middle',
   'education_high',
+  'education_hsc',
   'education_university',
   'education_vocational',
   'education_graduate',
+  'ambition_fulfilled',
+  'will_written',
   'major_stem',
   'major_business',
   'major_arts',
@@ -104,6 +109,8 @@ const ENGINE_GRANTED = new Set([
   'job_politics',
   'job_sports',
   'job_business',
+  'job_academic',
+  'job_civil',
   'sued',
 ]);
 
@@ -123,7 +130,7 @@ describe('PART A — flag vocabulary sanity (requirements + grants)', () => {
       (f) => !EFFECT_ADDS.has(f) && !ENGINE_GRANTED.has(f),
     );
     // Some flags are conditionally true at character creation (religion_*).
-    const knownCreation = ['religion_muslim', 'religion_hindu'];
+    const knownCreation = ['religion_muslim', 'religion_hindu', 'religion_christian', 'religion_buddhist'];
     const missing = ungrantable.filter((f) => !knownCreation.includes(f));
     expect(missing.map((f) => `ungrantable:${f}`)).toEqual([]);
   });

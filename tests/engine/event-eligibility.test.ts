@@ -167,16 +167,21 @@ describe('event eligibility — anti-repetition (PART A)', () => {
     expect(getEligibleEventsFrom([once], character).some((e) => e.id === 'once_event_2')).toBe(true);
   });
 
-  it('universal events respect the 15-year cooldown (no more universal exemption)', () => {
+  it('universal events respect the 30-year cooldown (no more universal exemption)', () => {
     const univ = makeEvent({ id: 'univ_event' });
     const young = makeCharacter(22, 20);
     young.recentEventHistory = [{ id: 'univ_event', age: 15 }];
     // 5 years ago -> blocked
     expect(getEligibleEventsFrom([univ], young).some((e) => e.id === 'univ_event')).toBe(false);
 
-    const old = makeCharacter(23, 35);
+    const mid = makeCharacter(23, 35);
+    mid.recentEventHistory = [{ id: 'univ_event', age: 15 }];
+    // 20 years ago -> still blocked under 30-year cooldown
+    expect(getEligibleEventsFrom([univ], mid).some((e) => e.id === 'univ_event')).toBe(false);
+
+    const old = makeCharacter(24, 46);
     old.recentEventHistory = [{ id: 'univ_event', age: 15 }];
-    // 20 years ago -> allowed again
+    // 31 years ago -> allowed again
     expect(getEligibleEventsFrom([univ], old).some((e) => e.id === 'univ_event')).toBe(true);
   });
 

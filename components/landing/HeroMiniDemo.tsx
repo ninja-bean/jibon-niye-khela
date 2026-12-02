@@ -57,7 +57,7 @@ export function HeroMiniDemo() {
   return (
     <aside
       aria-label="খেলার মিনি ডেমো"
-      className="landing-card p-5 sm:p-6 shadow-[0_6px_24px_rgba(15,23,42,0.06)]"
+      className="landing-card w-full p-5 sm:p-6 shadow-[0_6px_24px_rgba(15,23,42,0.06)]"
       data-testid="hero-mini-demo"
     >
       <div className="mb-3 flex items-center justify-between gap-2">

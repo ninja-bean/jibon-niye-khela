@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Check, Play, Sliders } from 'lucide-react';
 import { PlayCtaLink } from '@/components/marketing/PlayCtaLink';
@@ -14,22 +15,24 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="mx-auto max-w-7xl px-4 pt-8 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8"
+      className="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-6 sm:pt-10 sm:pb-14 lg:px-8"
     >
-      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="grid grid-cols-1 items-center gap-y-6 lg:grid-cols-12 lg:gap-x-10">
         {/* Left Conversion Column */}
-        <div className="lg:col-span-7">
-          <div className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#CBD5E1] bg-white px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-[#B91C1C]">
-            <span
-              className="size-2 rounded-full bg-[#DC2626]"
-              aria-hidden="true"
-            />
-            <span>ঢাকাইয়া লাইফ সিমুলেটর • ব্রাউজারেই খেলো</span>
-          </div>
+        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
+          <Image
+            src="/brand/logo.webp"
+            alt="জীবন নিয়ে খেলা — ঢাকা সংস্করণ লোগো"
+            width={720}
+            height={648}
+            priority
+            sizes="(max-width: 640px) 165px, 190px"
+            className="mb-3 block h-auto w-[165px] select-none drop-shadow-[0_10px_20px_rgba(15,23,42,0.10)] sm:w-[190px]"
+          />
 
           <h1
             id="hero-heading"
-            className="mt-5 text-3xl sm:text-4xl xl:text-[44px] font-black leading-[1.22] text-[#0F172A]"
+            className="text-3xl sm:text-4xl xl:text-[44px] font-black leading-[1.22] text-[#0F172A]"
           >
             এক ক্লিকে নতুন জন্ম—
             <span className="mt-1.5 block text-[#DC2626]">
@@ -81,7 +84,7 @@ export function HeroSection() {
         </div>
 
         {/* Right Interactive Mini-Dilemma */}
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:flex lg:h-full lg:items-center lg:self-stretch">
           <HeroMiniDemo />
         </div>
       </div>

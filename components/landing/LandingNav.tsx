@@ -1,5 +1,6 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { Play, Sparkles } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { PlayCtaLink } from '@/components/marketing/PlayCtaLink';
 
 const NAV_LINKS = [
@@ -11,15 +12,20 @@ const NAV_LINKS = [
 
 export function LandingNav() {
   return (
-    <header className="sticky top-0 z-40 border-b-[1.5px] border-[#CBD5E1] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-[1.5px] border-[#CBD5E1] bg-white/88 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           className="flex items-center gap-2.5 rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#0F172A] bg-[#DC2626] text-white">
-            <Sparkles className="size-4" aria-hidden="true" />
-          </span>
+          <Image
+            src="/brand/fav-mark.png"
+            alt="জীবন নিয়ে খেলা আইকন"
+            width={40}
+            height={40}
+            priority
+            className="size-9 shrink-0 rounded-lg object-contain"
+          />
           <span className="flex items-center gap-2">
             <span className="text-base font-black text-[#0F172A] leading-[1.45]">
               জীবন নিয়ে খেলা

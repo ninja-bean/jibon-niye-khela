@@ -1,5 +1,6 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronDown, Play, Sparkles } from 'lucide-react';
+import { ChevronDown, Play } from 'lucide-react';
 import { PlayCtaLink } from '@/components/marketing/PlayCtaLink';
 
 const FAQS = [
@@ -67,7 +68,7 @@ export function FaqAndFooter() {
         aria-labelledby="final-cta-heading"
         className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
       >
-        <div className="rounded-2xl border-2 border-[#0F172A] bg-[#FEF3C7] p-7 text-center shadow-[0_4px_0_#0F172A] sm:p-11">
+        <div className="rounded-2xl border-2 border-[#0F172A] bg-gradient-to-br from-[#FEF9C3]/85 via-white to-[#FCE7F3]/85 p-7 text-center shadow-[0_4px_0_#0F172A] sm:p-11">
           <h2
             id="final-cta-heading"
             className="mx-auto max-w-2xl text-2xl sm:text-4xl font-black text-[#0F172A] leading-[1.3]"
@@ -90,13 +91,17 @@ export function FaqAndFooter() {
         </div>
       </section>
 
-      <footer className="mt-6 border-t-[1.5px] border-[#CBD5E1] bg-white pt-8 pb-24 md:pb-8">
+      <footer className="mt-6 border-t-[1.5px] border-[#CBD5E1] bg-white/90 pt-8 pb-24 md:pb-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg border border-[#0F172A] bg-[#DC2626] text-white">
-                <Sparkles className="size-3.5" aria-hidden="true" />
-              </span>
+              <Image
+                src="/brand/fav-mark.png"
+                alt="জীবন নিয়ে খেলা আইকন"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 rounded-lg object-contain"
+              />
               <span className="text-sm font-black text-[#0F172A]">জীবন নিয়ে খেলা</span>
               <span className="text-xs font-bold text-[#475569]">• তৈরি হয়েছে ঢাকায়</span>
             </div>

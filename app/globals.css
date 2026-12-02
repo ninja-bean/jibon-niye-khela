@@ -564,12 +564,18 @@ body:has([aria-modal='true']) [data-game-background='true'] {
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;
-  background-color: #F8F9FA;
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(ellipse 75% 48% at 14% 8%, rgba(254, 240, 138, 0.36), transparent 68%),
+    radial-gradient(ellipse 70% 48% at 86% 12%, rgba(252, 231, 243, 0.58), transparent 68%),
+    radial-gradient(ellipse 80% 44% at 80% 52%, rgba(254, 249, 195, 0.44), transparent 68%),
+    radial-gradient(ellipse 75% 46% at 18% 76%, rgba(251, 207, 232, 0.36), transparent 68%),
+    linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 36%, #FFF8FB 68%, #FFFDF6 100%);
   color: #0F172A;
 }
 
 body:has(.landing-root) {
-  background-color: #F8F9FA;
+  background-color: #FFFDF7;
   background-image: none;
 }
 

@@ -3,6 +3,7 @@ import { Noto_Sans_Bengali } from "next/font/google";
 import { MotionProvider } from "@/components/app/MotionProvider";
 import { ThemeProvider } from "@/components/app/ThemeProvider";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN } from "@/lib/seo/site";
 import { SETTINGS_STORAGE_KEY } from "@/lib/store/settingsStore";
 import "./globals.css";
 
@@ -12,12 +13,6 @@ const notoBengali = Noto_Sans_Bengali({
   display: "swap",
   weight: ["400", "500", "600", "700", "800", "900"],
 });
-
-const SITE_ORIGIN =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-  (process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "https://jibon-niye-khela.vercel.app");
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
@@ -42,23 +37,18 @@ export const metadata: Metadata = {
     title: "জীবন নিয়া খেলা — খাঁটি ঢাকাইয়া লাইফ সিমুলেশন",
     description:
       "পয়দা হও। বাঁশ খাও। চাকরি, প্রেম, সংসার আর লাল দালান পেরিয়ে দেখো তোমার জিন্দেগি কোথায় যায়! ব্রাউজারে ১০০% ফ্রি।",
+    url: SITE_ORIGIN,
+    siteName: SITE_NAME,
     type: "website",
     locale: "bn_BD",
-    images: [
-      {
-        url: "/og/default.png",
-        width: 1200,
-        height: 630,
-        alt: "জীবন নিয়া খেলা — ঢাকাইয়া লাইফ সিম",
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "জীবন নিয়া খেলা — খাঁটি ঢাকাইয়া লাইফ সিমুলেশন",
     description:
       "কোনো সাইন-আপ ছাড়া ব্রাউজারে ফ্রি খেলো খাঁটি ঢাকাইয়া লাইফ সিমুলেটর — বন্ধুদের জিন্দেগির খতিয়ান চ্যালেঞ্জ পাঠাও!",
-    images: ["/og/default.png"],
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 

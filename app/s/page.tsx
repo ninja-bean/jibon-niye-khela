@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Award, Flame, Heart, HeartPulse, Play, Shield, Sparkles, TrendingUp } from 'lucide-react';
 import { renderAvatarSvgString } from '@/lib/avatar/svgBuilder';
 import { toBanglaDigits } from '@/lib/engine/localize';
+import { SITE_NAME } from '@/lib/seo/site';
 import {
   ARCHETYPE_SPECS,
   decodeLifeSharePayload,
@@ -32,11 +33,17 @@ export async function generateMetadata({ searchParams }: ChallengePageProps): Pr
       title: 'জিন্দেগির খতিয়ান চ্যালেঞ্জ — জীবন নিয়ে খেলা',
       description:
         'খাঁটি ঢাকাইয়া লাইফ সিমুলেটর। তোমার নিজের ঢাকার জীবন শুরু করো আর বন্ধুদের চ্যালেঞ্জ পাঠাও!',
+      alternates: {
+        canonical: new URL('/s', baseUrl).toString(),
+      },
       openGraph: {
         title: 'জীবন নিয়ে খেলা — খাঁটি ঢাকাইয়া লাইফ সিমুলেশন',
         description:
           'পয়দা হও। বাঁশ খাও। দেখো তোমার জিন্দেগি কোথায় যায়! ব্রাউজারে ফ্রি খেলো।',
+        url: new URL('/s', baseUrl).toString(),
+        siteName: SITE_NAME,
         type: 'website',
+        locale: 'bn_BD',
         images: [
           {
             url: ogAbs,
@@ -63,14 +70,22 @@ export async function generateMetadata({ searchParams }: ChallengePageProps): Pr
   const description = `${payload.n} · আয়ু ${ageBn} বছর · নীট সম্পদ ${worthBn} · শেষ পরিণতি: ${payload.d}। তুমি কি এর চেয়ে ভালো বাঁচতে পারবা?`;
   const ogAbs = new URL(spec.ogImagePath, baseUrl).toString();
 
+  const shareUrl = d ? new URL(`/s?d=${d}`, baseUrl).toString() : new URL('/s', baseUrl).toString();
+
   return {
     metadataBase: baseUrl,
     title,
     description,
+    alternates: {
+      canonical: shareUrl,
+    },
     openGraph: {
       title: `${headline} — ${payload.s}`,
       description,
+      url: shareUrl,
+      siteName: SITE_NAME,
       type: 'website',
+      locale: 'bn_BD',
       images: [
         {
           url: ogAbs,

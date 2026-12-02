@@ -9,6 +9,7 @@ import { SUBJECTS, type MajorField } from '@/lib/engine/events/categories/educat
 import { netWorth } from '@/lib/engine/finance';
 import { formatCauseOfDeath, toBanglaDigits } from '@/lib/engine/localize';
 import type { AvatarAppearance, Character, Gender, Religion } from '@/lib/engine/types';
+import { getSiteOrigin } from '@/lib/seo/site';
 import { rankForLife } from '@/lib/ui/rank';
 
 export type FateArchetypeId =
@@ -189,15 +190,13 @@ export function sanitizeShareText(raw: string): string {
 
 /** Resolves a public HTTPS origin cleanly so Facebook Sharer never sees http://localhost. */
 export function getPublicShareOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '');
+  const canonicalOrigin = getSiteOrigin();
   if (typeof window === 'undefined') {
-    if (configured) return configured;
-    if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-    return 'https://jibon-niye-khela.vercel.app';
+    return canonicalOrigin;
   }
   const host = window.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') {
-    return configured || 'https://jibon-niye-khela.vercel.app';
+    return canonicalOrigin;
   }
   return window.location.origin.replace(/\/+$/, '');
 }

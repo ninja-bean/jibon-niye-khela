@@ -19,7 +19,22 @@ export async function POST(req: NextRequest) {
     const input = body as PromptInput;
     if (typeof input.age !== 'number' || !input.stage || !input.stats) {
       return NextResponse.json(
-        { success: false, errorType: 'MALFORMED_REQUEST', message: 'Missing required character fields (age, stage, stats)' },
+        { success: false, errorType: 'MALFORMED_REQUEST', message: 'প্রয়োজনীয় তথ্য পাওয়া যায়নি (বয়স, পর্যায়, পরিসংখ্যান)' },
+        { status: 400 },
+      );
+    }
+
+    if (input.gender !== 'male' && input.gender !== 'female') {
+      return NextResponse.json(
+        { success: false, errorType: 'MALFORMED_REQUEST', message: 'বৈধ লিঙ্গ নির্বাচন করা হয়নি' },
+        { status: 400 },
+      );
+    }
+
+    const validReligions = new Set(['islam', 'hinduism', 'christianity', 'buddhism']);
+    if (!validReligions.has(input.religion)) {
+      return NextResponse.json(
+        { success: false, errorType: 'MALFORMED_REQUEST', message: 'বৈধ ধর্ম নির্বাচন করা হয়নি' },
         { status: 400 },
       );
     }
@@ -31,8 +46,21 @@ export async function POST(req: NextRequest) {
     const geminiResult = await callGeminiRaw(prompt);
 
     if (!geminiResult.success || !geminiResult.rawJson) {
+      // Missing local API key is an expected offline/local mode; return HTTP 200
+      // fallback signal so browsers don't emit noisy console 503 errors on every turn.
+      if (geminiResult.errorType === 'KEY_MISSING') {
+        return NextResponse.json(
+          {
+            success: false,
+            fallback: true,
+            errorType: 'KEY_MISSING',
+            message: geminiResult.message,
+          },
+          { status: 200 },
+        );
+      }
+
       const statusMap: Record<string, number> = {
-        KEY_MISSING: 503,
         RPD_EXHAUSTED: 429,
         RPM_THROTTLED: 429,
         TIMEOUT: 504,
@@ -65,7 +93,13 @@ export async function POST(req: NextRequest) {
     };
 
     const targetCategory = categoryMap[input.stage] ?? 'universal';
-    const validation = validateGeminiEvent(geminiResult.rawJson, input.age, targetCategory, input.gender);
+    const validation = validateGeminiEvent(
+      geminiResult.rawJson,
+      input.age,
+      targetCategory,
+      input.gender,
+      input.religion,
+    );
 
     if (!validation.valid || !validation.event) {
       return NextResponse.json(

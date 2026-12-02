@@ -1,15 +1,19 @@
 /**
  * Response Validator & Content Safety Gate for the Gemini Content Engine
  *
- * Enforces four strict verification layers before any AI-generated response
+ * Enforces strict verification layers before any AI-generated response
  * is accepted into game state:
  *  1. Schema Structure & Choice Count
  *  2. Stat Delta Bounds Clamping (-25 .. +25)
- *  3. Banned Terms & Public Figures Regex Pass
- *  4. Age-Context Gating (Minors vs. Adults)
+ *  3. Bangla-Script Integrity (no wrong-script codepoints or Romanised text)
+ *  4. Banned Terms & Public Figures Regex Pass
+ *  5. Gender-Consistent Spouse References
+ *  6. Religion-Consistent Cultural References
+ *  7. Gender-Neutral Direct Address & Labels
+ *  8. Age-Context Gating (Minors vs. Adults)
  */
 
-import type { LifeEventDef, Tone, EventChoice, StatEffects } from '@/lib/engine/types';
+import type { LifeEventDef, Tone, EventChoice, StatEffects, Religion } from '@/lib/engine/types';
 
 export interface ValidationResult {
   valid: boolean;
@@ -23,6 +27,8 @@ export const validationMetrics = {
   passed: 0,
   schemaFailures: 0,
   contentFilterFailures: 0,
+  scriptFailures: 0,
+  addressFailures: 0,
   ageFilterFailures: 0,
 };
 
@@ -40,6 +46,33 @@ const MINOR_RESTRICTED_PATTERNS = [
   /(সেক্স|যৌন মিলন|বিছানায় যাওয়া|বাসর রাত|কনডম|পর্ন|মদ খাওয়া|গাঁজা খাওয়া|মাদক)/i,
 ];
 
+// Bangla-only script gate. Allows Bangla block, digits, Bangla/ASCII punctuation,
+// symbols and the two Bangla conjunct format characters; rejects Latin and any
+// other script that can be mistaken for broken Bangla glyphs.
+const SCRIPT_VIOLATION = /[^\u0980-\u09FF0-9\s\u200C\u200D\p{P}\p{S}]/u;
+
+// Gendered titles are allowed only when describing an NPC in the third person.
+// A comma/exclamation immediately after the title marks direct address to the
+// player, which must stay neutral for both genders.
+const PLAYER_ADDRESS_LEAK =
+  /(?:^|[\s"“])(?:স্যার|ম্যাডাম|আপু|ভাইয়া|ভাই|ভাতিজা|দাদা|চাচা|মামা|বাবু|খালাম্মা)[,!]/u;
+
+// High-confidence male nicknames/labels aimed at the player. The prompt forbids
+// these as player-directed copy; third-person NPC descriptions must use neutral
+// words such as লোক/মানুষ/বন্ধু instead.
+const PLAYER_LABEL_LEAK =
+  /(?:পোলার\s*লাহান|পোলাপাইনের\s*লাহান|বাপের\s*বেটা|ভাইবা|ভায়াগ্রা|ভায়াগ্রা|বংশের\s*পোলা|কমিক\s*কিং|পিজিয়ন\s*কিং|জোকার\s*ব্যাটা|নবাবের\s*ব্যাটা|চুদির\s*ভাই|হাফ-লেডিস|সন্তানের\s*বাপ|বাপ\s*হিসেবে|আইনস্টাইনের\s*হালাতো\s*ভাই|আইন্সটাইনের\s*হালাতো\s*ভাই|ফইন্নি\s*রোমিও|গু-মাস্টার|মহান\s*পোলা|সৎ\s*পোলা|ভদ্র\s*পোলা|ভালো\s*পোলা|কাজের\s*পোলাই)/u;
+
+// Defensive faith isolation for generated text, in addition to the prompt rules.
+const ISLAMIC_MARKERS =
+  /(ঈদ|কোরবানি|কুরবানি|মসজিদ|নামাজ|আজান|রোজা|রমজান|শবে\s*বরাত|ইফতার|জানাজা|কাবা|হজ|নিকাহ|কাজী\s*অফিস|মাগফিরাত)/iu;
+const HINDU_MARKERS =
+  /(পুজা|পুজো|মন্দির|দুর্গা|কৃষ্ণ|জন্মাষ্টমী|সরস্বতী|দোল\s*পূর্ণিমা|হোলি|প্রসাদ|শাঁখারীবাজার|ধুনুচি|শ্মশান|শ্রাদ্ধ)/iu;
+const CHRISTIAN_MARKERS =
+  /(গির্জা|চার্চ|বড়দিন|ইস্টার|যিশু|বাপ্তিস্ম)/iu;
+const BUDDHIST_MARKERS =
+  /(বিহার|বুদ্ধ\s*পূর্ণিমা|প্রবারণা|কঠিন\s*চীবর|ভিক্ষু|ভান্তে|ত্রিশরণ)/iu;
+
 const ALLOWED_TONES: ReadonlySet<Tone> = new Set(['good', 'bad', 'neutral', 'funny']);
 
 export function validateGeminiEvent(
@@ -47,6 +80,7 @@ export function validateGeminiEvent(
   characterAge: number,
   targetCategory: LifeEventDef['category'] = 'universal',
   characterGender?: 'male' | 'female',
+  characterReligion?: Religion,
 ): ValidationResult {
   validationMetrics.totalChecked++;
 
@@ -142,6 +176,12 @@ export function validateGeminiEvent(
     });
   }
 
+  // --- LAYER 2.5: Bangla-Script Integrity ---
+  if (SCRIPT_VIOLATION.test(fullTextToScan)) {
+    validationMetrics.scriptFailures++;
+    return { valid: false, reason: 'গেমের লেখা শুধু বাংলা ইউনিকোডে হতে হবে' };
+  }
+
   // --- LAYER 3: Banned Terms & Public Figures ---
   for (const pattern of BANNED_PATTERNS) {
     if (pattern.test(fullTextToScan)) {
@@ -160,8 +200,54 @@ export function validateGeminiEvent(
       characterGender === 'female' ? /(বউ|স্ত্রী(?!লোক)|ওয়াইফি)/iu.test(fullTextToScan) : /স্বামী/.test(fullTextToScan);
     if (spouseMismatch) {
       validationMetrics.contentFilterFailures++;
-      return { valid: false, reason: 'Gender-mismatched spouse reference in generated event' };
+      return { valid: false, reason: 'লেখার লিঙ্গের সাথে মিল নেই এমন স্বামী-স্ত্রীর উল্লেখ' };
     }
+  }
+
+  // --- LAYER 3.6: Religion-Consistent Cultural References ---
+  if (
+    characterReligion &&
+    characterReligion !== 'islam' &&
+    ISLAMIC_MARKERS.test(fullTextToScan)
+  ) {
+    validationMetrics.contentFilterFailures++;
+    return {
+      valid: false,
+      reason:
+        characterReligion === 'hinduism'
+          ? 'হিন্দু চরিত্রের জন্য অইসলামি ধর্মীয় উল্লেখ'
+          : 'অমুসলিম চরিত্রের জন্য অইসলামি ধর্মীয় উল্লেখ',
+    };
+  }
+  if (
+    characterReligion &&
+    characterReligion !== 'hinduism' &&
+    HINDU_MARKERS.test(fullTextToScan)
+  ) {
+    validationMetrics.contentFilterFailures++;
+    return { valid: false, reason: 'অহিন্দু চরিত্রের জন্য সনাতন ধর্মীয় উল্লেখ' };
+  }
+  if (
+    characterReligion &&
+    characterReligion !== 'christianity' &&
+    CHRISTIAN_MARKERS.test(fullTextToScan)
+  ) {
+    validationMetrics.contentFilterFailures++;
+    return { valid: false, reason: 'অখ্রিস্টান চরিত্রের জন্য খ্রিস্টান ধর্মীয় উল্লেখ' };
+  }
+  if (
+    characterReligion &&
+    characterReligion !== 'buddhism' &&
+    BUDDHIST_MARKERS.test(fullTextToScan)
+  ) {
+    validationMetrics.contentFilterFailures++;
+    return { valid: false, reason: 'অবৌদ্ধ চরিত্রের জন্য বৌদ্ধ ধর্মীয় উল্লেখ' };
+  }
+
+  // --- LAYER 3.7: Gender-Neutral Direct Address & Labels ---
+  if (PLAYER_ADDRESS_LEAK.test(fullTextToScan) || PLAYER_LABEL_LEAK.test(fullTextToScan)) {
+    validationMetrics.addressFailures++;
+    return { valid: false, reason: 'খেলোয়াড়কে লিঙ্গ-নির্দিষ্ট ডাকা বা আত্মীয়তার নামে ডাকা হইলে চলবো না' };
   }
 
   // --- LAYER 4: Age-Context Filter for Minors ---
@@ -186,6 +272,8 @@ export function validateGeminiEvent(
     category: targetCategory,
     choices: validatedChoices,
     source: 'gemini',
+    ...(characterGender ? { gender: characterGender } : {}),
+    ...(characterReligion ? { religion: characterReligion } : {}),
   };
 
   return { valid: true, event };

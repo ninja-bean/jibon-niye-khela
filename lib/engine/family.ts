@@ -7,13 +7,9 @@
  * DESIGN.md §9), generation included.
  */
 
-import {
-  HINDU_FEMALE_NAMES,
-  HINDU_MALE_NAMES,
-  MUSLIM_FEMALE_NAMES,
-  MUSLIM_MALE_NAMES,
-} from '@/content/names';
-import type { Character, Gender, Religion } from './types';
+import { religionNamePools } from '@/content/names';
+import { religionCopyFor } from './religionCopy';
+import type { Character, Gender, Relation, Religion } from './types';
 import { generateId } from './character';
 import { RNG } from './rng';
 import { clamp } from './stats';
@@ -61,13 +57,10 @@ export const BOND_PER_VISIT = 8;
 export const BOND_MAX = 100;
 
 /** Given-name pool for a gender under the character's religion, so the
- *  household obeys the same naming rules as the character itself (character.ts
- *  draws from religion-specific pools, not the aggregated lists). */
+ *  household obeys the same naming rules as the character itself across all 4 faiths. */
 function givenNamePool(gender: Gender, religion: Religion): readonly string[] {
-  if (religion === 'hinduism') {
-    return gender === 'male' ? HINDU_MALE_NAMES : HINDU_FEMALE_NAMES;
-  }
-  return gender === 'male' ? MUSLIM_MALE_NAMES : MUSLIM_FEMALE_NAMES;
+  const pools = religionNamePools(religion);
+  return gender === 'male' ? pools.male : pools.female;
 }
 
 function fullName(
@@ -334,15 +327,16 @@ export function ageFamilyMembers(tree: FamilyTree, characterAge: number, rng: RN
   return { ...tree, members };
 }
 
-/** Human label for a member in the panel (e.g. "আম্মা", "আব্বা", "দাদী"). */
-export function relationLabel(member: FamilyMember): string {
+/** Human label for a member in the panel (adapts father/mother labels by religion). */
+export function relationLabel(member: FamilyMember, religion: Religion = 'islam'): string {
+  const faith = religionCopyFor(religion);
   switch (member.role) {
     case 'self':
       return 'তুমি';
     case 'mother':
-      return 'আম্মা';
+      return faith.mother;
     case 'father':
-      return 'আব্বা';
+      return faith.father;
     case 'grandparent':
       return member.gender === 'female' ? 'দাদী / নানী' : 'দাদা / নানা';
     case 'sibling':
@@ -352,4 +346,92 @@ export function relationLabel(member: FamilyMember): string {
     case 'child':
       return member.gender === 'female' ? 'মেয়ে' : 'ছেলে';
   }
+}
+
+/** Binding transition: divorce living spouse directly from an event outcome. */
+export function forceDivorceFromEvent(
+  character: Character,
+  familyTree?: FamilyTree | null,
+): { divorced: boolean; spouseName?: string } {
+  const rel = character.relationships.find((r) => r.alive && r.relation === 'spouse');
+  if (!rel) return { divorced: false };
+  rel.relation = 'ex';
+  rel.romanceStage = 'ex';
+  rel.meter = clamp(rel.meter - 30);
+  character.flags = character.flags.filter((f) => f !== 'is_married' && f !== 'has_spouse');
+  if (!character.flags.includes('divorced')) {
+    character.flags.push('divorced');
+  }
+  if (familyTree) {
+    familyTree.members = familyTree.members.filter((m) => m.id !== rel.id);
+  }
+  return { divorced: true, spouseName: rel.name };
+}
+
+/** Binding transition: adopt a child into relationships and optional FamilyTree. */
+export function adoptChildFromEvent(
+  character: Character,
+  rng?: RNG,
+  familyTree?: FamilyTree | null,
+): { adopted: boolean; childName: string; familyTree?: FamilyTree } {
+  const activeRng = rng ?? new RNG(character.age * 131 + character.relationships.length + 17);
+  if (!character.flags.includes('has_child')) {
+    character.flags.push('has_child');
+  }
+  if (familyTree) {
+    const nextTree = birthChild(familyTree, character, activeRng);
+    const newborn = nextTree.members[nextTree.members.length - 1];
+    if (!character.relationships.some((r) => r.id === newborn.id)) {
+      character.relationships.push({
+        id: newborn.id,
+        relation: 'child',
+        name: newborn.name,
+        age: 0,
+        alive: true,
+        meter: 75,
+        metAge: character.age,
+      });
+    }
+    return { adopted: true, childName: newborn.name, familyTree: nextTree };
+  }
+  const gender: Gender = activeRng.chance(0.5) ? 'male' : 'female';
+  const used = new Set(character.relationships.map((r) => r.name));
+  const name = fullName(gender, character.surname, character.religion, activeRng, used);
+  const childId = generateId(activeRng);
+  character.relationships.push({
+    id: childId,
+    relation: 'child',
+    name,
+    age: 0,
+    alive: true,
+    meter: 75,
+    metAge: character.age,
+  });
+  return { adopted: true, childName: name };
+}
+
+/** Binding transition: kill a living relation matching `role` and update flags/tree. */
+export function killRelationByRole(
+  character: Character,
+  role: Relation,
+  _causeBn?: string,
+  familyTree?: FamilyTree | null,
+): { killed: boolean; name?: string } {
+  const rel = character.relationships.find((r) => r.alive && r.relation === role);
+  if (!rel) return { killed: false };
+  rel.alive = false;
+  if (role === 'spouse') {
+    character.flags = character.flags.filter((f) => f !== 'is_married' && f !== 'has_spouse');
+    if (!character.flags.includes('widowed')) {
+      character.flags.push('widowed');
+    }
+  }
+  if (familyTree) {
+    for (const m of familyTree.members) {
+      if (m.alive && (m.id === rel.id || (m.name === rel.name && m.role === role))) {
+        m.alive = false;
+      }
+    }
+  }
+  return { killed: true, name: rel.name };
 }

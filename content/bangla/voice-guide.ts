@@ -36,14 +36,14 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
   tone: 'Humorous, expressive, sharp-witted, relatable',
 
   canonicalLines: {
-    birth: 'আব্বে হালায়! তুই তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত! এহন তো তুই সবার কইলজার টুকরা!',
+    birth: 'আব্বে শোন! তুই তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত! এহন তো তুই সবার কইলজার টুকরা!',
     firstCall: 'আব্বে পিচ্চি! এহন তো তোর মুখ ফুটবো! ক দেহি, কার নাম লইবি পয়লা? আম্মা, আব্বা, নাকি পাড়ার নান্নার বিরিয়ানির নাম?',
   },
 
   sampleSentences: [
     {
       category: 'পয়দা / জন্ম',
-      text: 'আব্বে হালায়! তুই তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত! এহন তো তুই সবার কইলজার টুকরা!',
+      text: 'আব্বে শোন! তুই তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত! এহন তো তুই সবার কইলজার টুকরা!',
     },
     {
       category: 'পয়লা ডাক',
@@ -51,15 +51,15 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'আড্ডা / খাওয়া',
-      text: 'কিরে জিগার! খামোখা চুদুর বুদুর না কইরা চল নাজিরাবাজার যাই! এক্কেরে চান তারা হোটেলে বইসা রগ চাবামু আর কাচ্চি খামু, পুরাই মাখনের লাহান!',
+      text: 'কিরে শোন! খামোখা চুদুর বুদুর না কইরা চল নাজিরাবাজার যাই! এক্কেরে চান তারা হোটেলে বইসা রগ চাবামু আর কাচ্চি খামু, পুরাই মাখনের লাহান!',
     },
     {
       category: 'পরীক্ষা / পড়াশোনা',
-      text: 'মগজে ঘিলু নাই এক ছটাক, কিন্তু ভাব লয় পুরাই জজ ব্যারিস্টার! পরীক্ষায় ডিমাই পাড়সে, লেকিন ফুডানি দেখলে মনে হইবো আইন্সটাইন এর হালাতো ভাই!',
+      text: 'মগজে ঘিলু নাই এক ছটাক, কিন্তু ভাব লয় পুরাই জজ ব্যারিস্টার! পরীক্ষায় ডিমাই পাড়সে, লেকিন ফুডানি দেখলে মনে হইবো আইন্সটাইনের মতন লাগছে!',
     },
     {
       category: 'ট্যাকা-পয়সা',
-      text: 'পকেট পুরাই গড়ের মাঠ, বাতাস খায় আর হাডুডু খেলে! অথচ হালার ব্যাটার শখ নবাবের লাহান।',
+      text: 'পকেট পুরাই গড়ের মাঠ, বাতাস খায় আর হাডুডু খেলে! অথচ ব্যাটার শখ নবাবের লাহান।',
     },
     {
       category: 'বিপদ / মাইঙ্কা চিপা',
@@ -67,7 +67,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'স্কুল / ভর্তি',
-      text: 'ভাতিজা তো চান্স পাইয়া পুরাই কামাল কইরা দিছে! মহল্লার মাইনষে এহন মাগনা মিষ্টি খাইতে মশার লাহান ভনভন করতাছে।',
+      text: 'কিরে, তো চান্স পাইয়া পুরাই কামাল কইরা দিছে! মহল্লার মাইনষে এহন মাগনা মিষ্টি খাইতে মশার লাহান ভনভন করতাছে।',
     },
     {
       category: 'প্রেম / ছ্যাঁকা',
@@ -75,7 +75,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'গাড়ি / রিকশা',
-      text: 'আব্বে উস্তাদ! চান্দি কি গরম নাকি? ব্রেক তো পুরাই আলুথালু, এক্কেরে ধাক্কা খাইলে কিন্তু সোজা আজিমপুর গোরস্থান!',
+      text: 'আব্বে শোন! চান্দি কি গরম নাকি? ব্রেক তো পুরাই আলুথালু, এক্কেরে ধাক্কা খাইলে কিন্তু সোজা আজিমপুর গোরস্থান!',
     },
     {
       category: 'বিয়া / উৎসব',
@@ -83,7 +83,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'ফাপড় / ফুটানি',
-      text: 'আব্বে হালায়! তুই আমারে চিনস? আমি তো লালবাগের কালা মকসদের হালাতো ভাই! এক্কেরে থাপড়াইয়া তোর দাঁত সোয়ারিঘাট পাঠায়া দিমু!',
+      text: 'আব্বে শোন! তুই আমারে চিনস? আমি তো লালবাগের কালা মকসদের লাহান! এক্কেরে থাপড়াইয়া তোর দাঁত সোয়ারিঘাট পাঠায়া দিমু!',
     },
     {
       category: 'মারামারি / পাড়া',
@@ -91,11 +91,11 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'বাইক / প্রেম',
-      text: 'বাপের কামাই করা ট্যাকায় হোন্ডা হাঁকাইয়া ফুডানি নিয়া মাইয়া পটাইতে চাস? আব্বে হালায়, মাইয়া কি এতোই সোজা? নিজের পকেটের ট্যাকায় এক কাপ চা তো খাওয়ায়া দেখা!',
+      text: 'বাপের কামাই করা ট্যাকায় হোন্ডা হাঁকাইয়া ফুডানি নিয়া মাইয়া পটাইতে চাস? আব্বে শোন, মাইয়া কি এতোই সোজা? নিজের পকেটের ট্যাকায় এক কাপ চা তো খাওয়ায়া দেখা!',
     },
     {
       category: 'পুলিশ / গ্যাঞ্জাম',
-      text: 'কিরে মামু, পুলিশ দেখলে এমন উসাইন বোল্টের লাহান দৌড় দিলি ক্যান? ডাল মে কুছ কালা হ্যায় নাকি পুরা ডালটাই কালা?',
+      text: 'কিরে শোন, পুলিশ দেখলে এমন উসাইন বোল্টের লাহান দৌড় দিলি ক্যান? ডালে কিছু কালা নাকি পুরা ডালটাই কালা?',
     },
     {
       category: 'অসুখ / স্বাস্থ্য',
@@ -125,7 +125,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     // — Greetings & Questions —
     {
       category: 'সালাম ও কুশল',
-      text: 'কিরে মামা, কেমতে দিনকাল কাডাইতাছস?',
+      text: 'কিরে শোন, কেমতে দিনকাল কাডাইতাছস?',
     },
     {
       category: 'সালাম ও কুশল',
@@ -133,7 +133,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'সালাম ও কুশল',
-      text: 'কই যাস হালায়?',
+      text: 'কই যাস শোন?',
     },
     {
       category: 'সালাম ও কুশল',
@@ -154,7 +154,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'পড়াশোনা / অফিস',
-      text: 'মামা, এই বেপারডা আমার মগজে ঢুকতাছে না, একটু গিলানো দে!',
+      text: 'শোন, এই বেপারডা আমার মগজে ঢুকতাছে না, একটু গিলানো দে!',
     },
     {
       category: 'পড়াশোনা / অফিস',
@@ -162,12 +162,12 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'পড়াশোনা / অফিস',
-      text: 'কাম তো এহনো লটকা রইছে মিয়া ভাই!',
+      text: 'কাম তো এহনো লটকা রইছে শোন!',
     },
     // — Food, Weather & Home —
     {
       category: 'খানা / আবহাওয়া',
-      text: 'খানাডা পুরাই অস্থির অইছে মামা, খায়া কলিজা জুড়ায়া গেল!',
+      text: 'খানাডা পুরাই অস্থির অইছে শোন, খায়া কলিজা জুড়ায়া গেল!',
     },
     {
       category: 'খানা / আবহাওয়া',
@@ -184,7 +184,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     // — Travel, Shopping & Tech —
     {
       category: 'যাতায়াত / শপিং',
-      text: 'আবে হালায়, আমার ফুনডা কোন চিপায় হারায়া গেল?',
+      text: 'আবে শোন, আমার ফুনডা কোন চিপায় হারায়া গেল?',
     },
     {
       category: 'যাতায়াত / শপিং',
@@ -192,7 +192,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'যাতায়াত / শপিং',
-      text: 'মিয়া ভাই, ফাপর নিয়েন না, হাচা কইরা কন শ্যাষ দাম কত?',
+      text: 'শোন, ফাপর নিয়েন না, হাচা কইরা কন শ্যাষ দাম কত?',
     },
     {
       category: 'যাতায়াত / শপিং',
@@ -205,7 +205,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'মনের ভাব',
-      text: 'মামা, পকেট পুরাই গড়ের মাঠ, দুইডা ট্যাহা ধার দে!',
+      text: 'শোন, পকেট পুরাই গড়ের মাঠ, দুইডা ট্যাহা ধার দে!',
     },
     {
       category: 'মনের ভাব',
@@ -213,7 +213,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'মনের ভাব',
-      text: 'আরে মামা, সিরিয়াস নিস ক্যা, আমি তো মশকরা করতাছিলাম!',
+      text: 'আরে শোন, সিরিয়াস নিস ক্যা, আমি তো মশকরা করতাছিলাম!',
     },
     {
       category: 'মনের ভাব',
@@ -221,7 +221,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     },
     {
       category: 'মনের ভাব',
-      text: 'একটু চিল কর মামা, এত হাইপার অইস না!',
+      text: 'একটু চিল কর, এত হাইপার অইস না!',
     },
   ],
 
@@ -232,7 +232,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Mamur beta',
       meaning: 'Affectionate or teasing way to address a friend or peer',
       context: 'address',
-      example: 'কিরে মামুর বেটা, উড়াধুরা ভাব লস ক্যান?',
+      example: 'কিরে শোন, উড়াধুরা ভাব লস ক্যান?',
     },
     {
       term: 'ওস্তাদ',
@@ -246,7 +246,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Bhatija',
       meaning: 'Nephew; colloquial address to a younger peer or subordinate',
       context: 'address',
-      example: 'এদিকে আয় ভাতিজা, তুই তো আমার জিগার কা টুকরা!',
+      example: 'এদিকে আয় শোন, তুই তো আমার জিগার কা টুকরা!',
     },
     {
       term: 'কইলজার টুকরা / জিগার',
@@ -279,9 +279,9 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
     {
       term: 'হালায়',
       transliteration: 'Halay',
-      meaning: 'Cheeky streetwise address; brother-in-law used casually',
+      meaning: 'Cheeky streetwise word for an NPC in the third person; never used to address the player',
       context: 'address',
-      example: 'আব্বে হালায়! তুই তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত!',
+      example: 'আব্বে হালায়! ও তো দুনিয়ায় আইসাই পুরা মহল্লায় চান্দি গরম কইরা দিছত!',
     },
 
     // ভাব ও পরিস্থিতি (Status & Dilemmas)
@@ -339,7 +339,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Jos / Purai agun',
       meaning: 'Absolutely lit, phenomenal, mind-blowing',
       context: 'status',
-      example: 'তুই যে কামডা করলি, জোস / পুরাই আগুন মামা!',
+      example: 'তুই যে কামডা করলি, জোস / পুরাই আগুন শোন!',
     },
     {
       term: 'চান্দি গরম',
@@ -455,7 +455,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Faporbaji / Fapor dewa',
       meaning: 'Empty threats, bullying bluffs',
       context: 'action',
-      example: 'আব্বে হালায় ফাপড় দিস না, কানের নিচে দিমু একখান!',
+      example: 'আব্বে শোন ফাপড় দিস না, কানের নিচে দিমু একখান!',
     },
     {
       term: 'কাইজ্জা',
@@ -469,7 +469,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Fapor',
       meaning: 'Bluffing / showing off empty bravado',
       context: 'action',
-      example: 'ফাপর লস হালায়? নিজে তো কিচ্ছু কইরা দেখাইতে পারস না!',
+      example: 'ফাপর লস শোন? নিজে তো কিচ্ছু কইরা দেখাইতে পারস না!',
     },
     {
       term: 'খাইসতা',
@@ -497,7 +497,7 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Makhon',
       meaning: 'Awesome, perfect, smooth as butter',
       context: 'status',
-      example: 'পুরা মাখন অবস্থা মামা! জীবনটা এহন একদম ঝকমকা!',
+      example: 'পুরা মাখন অবস্থা শোন! জীবনটা এহন একদম ঝকমকা!',
     },
     {
       term: 'ক্যাচাল',
@@ -518,14 +518,14 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Pyara',
       meaning: 'Headache, hassle, mental stress',
       context: 'status',
-      example: 'মামা, আর প্যারা দিস না, মগজ পুরাই হ্যাং অইয়া গেছে!',
+      example: 'শোন, আর প্যারা দিস না, মগজ পুরাই হ্যাং অইয়া গেছে!',
     },
     {
       term: 'চিপা',
       transliteration: 'Chipa',
       meaning: 'Narrow alley, tight spot',
       context: 'status',
-      example: 'কোন চিপায় লুকাইলি হালায়? সারা মহল্লা খুঁজলাম!',
+      example: 'কোন চিপায় লুকাইলি শোন? সারা মহল্লা খুঁজলাম!',
     },
 
     // আইকনিক গান ও ডায়লগ (Iconic Punchlines)
@@ -548,23 +548,23 @@ export const DHAKAIYA_VOICE_GUIDE: DhakaiyaVoiceGuide = {
       transliteration: 'Kaner niche dimu ekkhan',
       meaning: 'Slap under the ear; iconic comic discipline threat',
       context: 'punchline',
-      example: 'আব্বে হালায় ফাপড় দিস না, কানের নিচে দিমু একখান, বাপের নাম ভুইলা যাবি!',
+      example: 'আব্বে শোন ফাপড় দিস না, কানের নিচে দিমু একখান, বাপের নাম ভুইলা যাবি!',
     },
   ],
 
   iconicQuotes: [
     'আমি ফাইস্যা গেছি, আমি ফাইস্যা গেছি, ফাইস্যা গেছি মাইঙ্কা চিপায়!',
-    'আব্বে হালায় ফাপড় দিস না, কানের নিচে দিমু একখান!',
+    'আব্বে শোন ফাপড় দিস না, কানের নিচে দিমু একখান!',
     'বেশি ত্যাড়ামি করলে এক্কেরে খাইয়া লামু একদম!',
-    'কিরে মামুর বেটা, উড়াধুরা ভাব লস ক্যান?',
+    'কিরে শোন, উড়াধুরা ভাব লস ক্যান?',
     'এক্কেরে চান তারা হোটেলে বইসা রগ চাবামু আর কাচ্চি খামু, পুরাই মাখনের লাহান!',
     // 🎬 Famous Dhallywood & Bollywood dialogues used in Dhaka
-    'মোগ্যাম্বো খুশ হুয়া!',
+    'মোগাম্বো খুশ হলো!',
     'মারব এহানে, লাশ পড়ব শ্মশানে!',
-    'রিশতে মে তো হাম তুমহারে বাপ লাগতে হ্যায়... নাম হ্যায় শাহেনশাহ!',
-    'পিকচার আভি বাকি হ্যায় মেরে দোস্ত!',
+    'রিশতায় তো আমি তোমার বাপ হবো... নাম শাহেনশাহ!',
+    'ছবি এখনো বাকি আছে আমার দোস্ত!',
     'চান্দের দেশে পাঠায়া দিমু এক্কেরে!',
     'খাইছে আমারে!',
-    'আবে হালায়, কি কস এইগুলা?',
+    'আবে শোন, কি কস এইগুলা?',
   ],
 };

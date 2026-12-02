@@ -54,7 +54,7 @@ test.describe('export/import save round-trip (Gate 2)', () => {
 
     // An error banner appears and the current life is not destroyed.
     await expect(page.getByTestId('error')).toBeVisible();
-    await expect(page.getByTestId('error')).toContainText(/json|valid|could not|cannot|invalid|unsupported|corrupted/i);
+    await expect(page.getByTestId('error')).toContainText(/পড়া যায় নাই|ফরম্যাট ঠিক নাই|ফাইল|json|valid|could not|cannot|invalid|unsupported|corrupted/i);
     await expect(page.getByTestId('character-summary')).toBeVisible();
   });
 });

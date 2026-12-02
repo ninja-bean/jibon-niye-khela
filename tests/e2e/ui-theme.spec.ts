@@ -151,16 +151,14 @@ test.describe('Gate UI-1 theme evidence', () => {
       };
     });
 
-    // Design-locked radii for each spot (ui-ux-guide.md §10): rounded-md
-    // corners (16px) on the dense dashboard rows, rounded-xl/2xl (24px) on
-    // the big pastel surfaces and controls.
+    // Toy-Block Neo-Brutalist corners: crisp 8px everywhere.
     const expected = {
-      header: '16px',
-      eventCard: '24px',
-      choiceButton: '24px',
-      chronicleCard: '24px',
-      tabIconContainer: '24px',
-      ageUp: '24px',
+      header: '8px',
+      eventCard: '8px',
+      choiceButton: '8px',
+      chronicleCard: '8px',
+      tabIconContainer: '8px',
+      ageUp: '8px',
     };
     for (const [name, v] of Object.entries(checks)) {
       expect(v, name).not.toBeNull();

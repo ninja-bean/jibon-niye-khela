@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function startNewLife(page: Page): Promise<void> {
-  await expect(page.getByTestId('new-game')).toBeVisible();
-  await page.getByTestId('new-game').click();
-  await expect(page.getByTestId('age-up')).toBeVisible();
+  const newGame = page.getByTestId('new-game');
+  await expect(newGame).toBeVisible({ timeout: 10_000 });
+  await expect(async () => {
+    if (!/\/play/.test(page.url()) && (await newGame.isVisible().catch(() => false))) {
+      await newGame.click();
+    }
+    await expect(page.getByTestId('age-up')).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 /**

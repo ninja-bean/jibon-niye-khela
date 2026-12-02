@@ -177,7 +177,7 @@ describe('choices genuinely change outcomes (Gate 2 manual -> automated)', () =>
     expect(state.currentEventIndex).toBe(0);
     expect(state.pendingSting).toBe('tombstone');
     const history = state.character!.history;
-    expect(history[history.length - 1].text).toContain('health complications');
+    expect(history[history.length - 1].text).toContain('শারীরিক জটিলতা');
     // A dead character can never age up again.
     expect(useGameStore.getState().ageUp()).toBe(false);
   });

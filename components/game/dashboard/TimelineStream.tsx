@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { AlertCircle, HelpCircle, Smile, Sparkles } from 'lucide-react';
 import type { LifeEventLogEntry, Tone } from '@/lib/engine/types';
-import { Sparkles, AlertCircle, Smile, HelpCircle } from 'lucide-react';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
 
 interface TimelineStreamProps {
   history: LifeEventLogEntry[];
@@ -14,28 +15,28 @@ const TONE_STYLES: Record<
   {
     border: string;
     icon: React.ComponentType<{ className?: string }>;
-    iconColor: string;
+    iconTile: string;
   }
 > = {
   good: {
-    border: 'border-l-tone-good/60',
+    border: 'border-l-brick-green',
     icon: Sparkles,
-    iconColor: 'text-tone-text-good',
+    iconTile: 'bg-brick-green text-ink',
   },
   bad: {
-    border: 'border-l-tone-bad/60',
+    border: 'border-l-brick-red',
     icon: AlertCircle,
-    iconColor: 'text-tone-text-bad',
+    iconTile: 'bg-danger text-on-danger',
   },
   funny: {
-    border: 'border-l-tone-funny/60',
+    border: 'border-l-brick-purple',
     icon: Smile,
-    iconColor: 'text-tone-text-funny',
+    iconTile: 'bg-brick-purple text-white',
   },
   neutral: {
-    border: 'border-l-tone-neutral/60',
+    border: 'border-l-brick-blue',
     icon: HelpCircle,
-    iconColor: 'text-tone-text-neutral',
+    iconTile: 'bg-brick-blue text-white',
   },
 };
 
@@ -55,7 +56,10 @@ export function TimelineStream({ history, scrollContainerId }: TimelineStreamPro
     if (scrollContainerId) {
       const container = document.getElementById(scrollContainerId);
       if (container) {
-        container.scrollTo({ top: container.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: reduced ? 'auto' : 'smooth',
+        });
         return;
       }
     }
@@ -65,16 +69,15 @@ export function TimelineStream({ history, scrollContainerId }: TimelineStreamPro
   if (history.length === 0) {
     return (
       <div
-        className="flex flex-col items-center justify-center py-20 text-center text-text-muted"
+        className="brick-card-muted flex flex-col items-center justify-center py-16 text-center text-text-muted"
         data-testid="chronicle-stream"
       >
-        <p className="text-sm font-medium">তোমার জীবনের পান্ডুলিপি শুরু হয় পহিলা বছর থেইকা।</p>
-        <p className="text-xs text-text-muted mt-1">যাত্রা শুরু করতে বয়স বাড়াও।</p>
+        <p className="text-sm font-extrabold text-text">তোমার জীবনের খতিয়ান শুরু হয় প্রথম বছর থেকে।</p>
+        <p className="mt-1 text-xs font-semibold text-text-muted">যাত্রা শুরু করতে বয়স বাড়াও।</p>
       </div>
     );
   }
 
-  // Group events by age utilizing Gestalt proximity
   const byAge = new Map<number, LifeEventLogEntry[]>();
   for (const entry of history) {
     const list = byAge.get(entry.age) ?? [];
@@ -84,45 +87,79 @@ export function TimelineStream({ history, scrollContainerId }: TimelineStreamPro
   const years = [...byAge.entries()].sort((a, b) => a[0] - b[0]);
 
   return (
-    <ol className="flex flex-col gap-6 py-2" data-testid="chronicle-stream">
-      {years.map(([age, entries]) => (
-        <li key={age} aria-label={`বয়স ${age}`} className="flex flex-col gap-3">
-          {/* Year Marker Badge */}
-          <div className="sticky top-0 z-10 flex items-center gap-3 py-1 bg-background/85 backdrop-blur-md">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-raised px-3 py-1 shadow-sm">
-              <span className="size-1.5 rounded-full bg-primary" />
-              <span className="text-[11px] font-mono font-semibold uppercase tracking-widest text-text-muted">
-                বয়স {age}
-              </span>
+    <ol className="flex flex-col gap-5 py-2" data-testid="chronicle-stream">
+      {years.map(([age, entries], yearIdx) => {
+        const isCurrentYear = yearIdx === years.length - 1;
+        return (
+          <li key={age} aria-label={`বয়স ${toBanglaDigits(age)}`} className="flex flex-col gap-2.5">
+            {/* Year Divider Brick */}
+            <div className="sticky top-0 z-10 flex items-center gap-3 pt-2 pb-1 bg-canvas-bg">
+              <div
+                className={`brick-card-sm relative inline-flex items-center gap-2 px-3 py-1 ${
+                  isCurrentYear ? 'bg-brick-yellow text-ink' : 'bg-brick-muted text-text'
+                }`}
+              >
+                <span className="text-xs font-black tabular-nums leading-[1.45]">
+                  বয়স {toBanglaDigits(age)}
+                </span>
+              </div>
+              <div className="h-[2px] flex-1 bg-brick-border opacity-35" />
             </div>
-            <div className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
-          </div>
 
-          {/* Group of Events for this Year */}
-          <ul className="flex flex-col gap-2.5 pl-2 sm:pl-3 border-l border-border ml-3.5">
-            {entries.map((entry, index) => {
-              const style = TONE_STYLES[entry.tone] ?? TONE_STYLES.neutral;
-              const IconComp = style.icon;
-              return (
-                <li
-                  key={`${entry.age}-${index}`}
-                  data-tone={entry.tone}
-                  className={`group relative rounded-xl border border-border border-l-[3px] ${style.border} bg-surface-raised/40 hover:bg-surface-raised/70 p-3.5 sm:p-4 backdrop-blur-md transition-all duration-200 shadow-sm hover:shadow-md hover:border-border`}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-surface-raised/70 border border-border">
-                      <IconComp className={`size-3 ${style.iconColor}`} />
+            <ul className="ml-3 flex flex-col gap-2.5 border-l-2 border-brick-border pl-3 sm:pl-3.5">
+              {entries.map((entry, index) => {
+                const style = TONE_STYLES[entry.tone] ?? TONE_STYLES.neutral;
+                const IconComp = style.icon;
+                return (
+                  <li
+                    key={`${entry.age}-${index}`}
+                    data-tone={entry.tone}
+                    className={`brick-card-sm relative border-l-[6px] ${style.border} ${
+                      isCurrentYear
+                        ? 'bg-brick-surface p-3.5 sm:p-4'
+                        : 'bg-brick-surface px-3 py-2.5 opacity-90 hover:opacity-100'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 sm:gap-3">
+                      <div
+                        className={`mt-0.5 flex shrink-0 items-center justify-center rounded-lg border-2 border-brick-border ${style.iconTile} ${
+                          isCurrentYear ? 'size-8' : 'size-7'
+                        }`}
+                      >
+                        <IconComp className={isCurrentYear ? 'size-4' : 'size-3.5'} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-body text-sm font-medium leading-[1.6] text-text">
+                          {toBanglaDigits(entry.text)}
+                        </p>
+                        {entry.deltas && entry.deltas.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5" data-testid="timeline-deltas">
+                            {entry.deltas.map((delta, di) => (
+                              <span
+                                key={`${delta.labelBn}-${di}`}
+                                className={`brick-badge inline-flex items-center gap-1 px-2 py-0.5 text-xs font-extrabold ${
+                                  delta.tone === 'good'
+                                    ? 'bg-brick-green text-ink'
+                                    : delta.tone === 'bad'
+                                      ? 'bg-danger text-on-danger'
+                                      : 'bg-brick-muted text-text'
+                                }`}
+                              >
+                                <span>{delta.labelBn}</span>
+                                <span className="tabular-nums">{toBanglaDigits(delta.value)}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <p className="min-w-0 flex-1 text-sm leading-relaxed text-text font-normal">
-                      {entry.text}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </li>
-      ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
       <li ref={endRef} aria-hidden="true" className="list-none" />
     </ol>
   );

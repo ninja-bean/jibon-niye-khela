@@ -1,23 +1,21 @@
 /* Jibon Niye Khela — offline service worker (init.md M6 #3, Gate 6 PWA check).
  *
  * Strategy:
- *  - the app shell (`/`), the web manifest and the icons are precached on
- *    install, so a previously visited player always has an entry point;
- *  - navigations are network-first with a fallback to the cached shell, so a
- *    fresh deploy never serves a stale page but offline still resolves;
- *  - every other same-origin GET is stale-while-revalidate: served instantly
- *    from cache while the network refreshes the copy in the background.
- *
- * The game state itself (characters, settings, achievements) lives in
- * localStorage / IndexedDB, so cached chunks + shell are all that is needed
- * to keep playing offline.
+ *  - Versioned cache `jibon-niye-khela-v2`: `activate` wipes stale v1 caches so
+ *    returning dev/prod browsers never get trapped executing mismatched chunks.
+ *  - Never cache HMR/API calls (`/_next/webpack-hmr`, `/api/`).
+ *  - Navigations & localhost dev chunks use network-first with cache fallback so
+ *    `npm run dev` always receives fresh modules while offline reload still hits cache.
+ *  - Immutable production static assets stay fast stale-while-revalidate.
  */
 
-const CACHE = 'jibon-niye-khela-v1';
+const CACHE = 'jibon-niye-khela-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png'];
 
 const isSameOrigin = (url) => url.origin === self.location.origin || url.href.startsWith('/');
 const isGet = (request) => request.method === 'GET';
+const isLocalDev = () =>
+  self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,19 +37,27 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (!isGet(request) || !isSameOrigin(new URL(request.url))) return;
+  const url = new URL(request.url);
+  if (!isGet(request) || !isSameOrigin(url)) return;
+  if (url.pathname.startsWith('/_next/webpack-hmr') || url.pathname.startsWith('/api/')) return;
 
   const isNavigation = request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html');
 
-  if (isNavigation) {
+  // Network-first for HTML navigations and any local dev requests so stale
+  // Turbopack/HMR bundles never freeze hydration after code edits.
+  if (isNavigation || isLocalDev()) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match('/'))),
+        .catch(() =>
+          caches.match(request).then((hit) => hit || (isNavigation ? caches.match('/') : undefined)),
+        ),
     );
     return;
   }
@@ -60,8 +66,10 @@ self.addEventListener('fetch', (event) => {
     caches.match(request).then((hit) => {
       const network = fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => hit);

@@ -9,18 +9,8 @@ import { EXPRESSION_FILE } from '@/lib/motion/moments';
 import { motion as motionTokens } from '@/lib/theme';
 import { LottieMotion } from '@/components/motion/dynamicLottie';
 
-/** How long a "tell" plays before auto-hiding (battery/CPU cap, AGENT.md §7). */
 const EXPRESSION_MS = 2600;
 
-/**
- * Expression overlay layered over the avatar's head (DESIGN.md §7).
- *
- * Shows a short "tell" (sparkle/tear/think/giggle) that auto-hides. Full
- * motion plays the matching Lottie file (lazy-loaded, single shared chunk);
- * under reduced motion it swaps for the static icon + fade (init.md M4 #6).
- * It is keyed by the parent with the outcome tone so each new outcome
- * replays it.
- */
 export function ExpressionOverlay({ expression }: { expression: ExpressionId | null }) {
   const reducedMotion = useEffectiveReducedMotion();
   const [visible, setVisible] = useState(true);
@@ -47,9 +37,8 @@ export function ExpressionOverlay({ expression }: { expression: ExpressionId | n
           (reducedMotion ? (
             <motion.div
               key="fallback"
-              className="absolute left-1/2 top-[14%] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full text-lg"
-              style={{ color: meta.color }}
-              initial={{ opacity: 0, scale: 0.4 }}
+              className="brick-badge absolute left-1/2 top-[6%] flex size-8 -translate-x-1/2 items-center justify-center bg-brick-yellow text-sm font-extrabold text-ink"
+              initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: motionTokens.micro }}
@@ -60,14 +49,18 @@ export function ExpressionOverlay({ expression }: { expression: ExpressionId | n
           ) : (
             <motion.div
               key="lottie"
-              className="absolute left-1/2 top-[2%] h-16 w-16 -translate-x-1/2"
+              className="absolute left-1/2 top-[2%] h-14 w-14 -translate-x-1/2"
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.7 }}
               transition={{ duration: motionTokens.micro }}
               aria-hidden
             >
-              <LottieMotion src={EXPRESSION_FILE[expression]} ariaLabel={`${meta.label} — মুখের ভাব`} loop />
+              <LottieMotion
+                src={EXPRESSION_FILE[expression]}
+                ariaLabel={`${meta.label} — মুখের ভাব`}
+                loop
+              />
             </motion.div>
           ))}
       </AnimatePresence>

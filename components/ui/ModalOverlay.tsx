@@ -7,19 +7,10 @@ import { motion as motionTokens } from '@/lib/theme';
 import { useModalOverlay } from '@/lib/hooks/useModalOverlay';
 import { useEffectiveReducedMotion } from '@/lib/hooks/useEffectiveReducedMotion';
 
-/**
- * Shared modal chrome (init.md M6 / UI-DESIGN §1.1): cozy token scrim,
- * unified rounded panel, header with branded icon tile, `×` close, Escape /
- * focus trap via useModalOverlay, reduced-motion aware. Every game overlay
- * (pauses, sheets, shortcuts, heir, family tree, custom life) renders through
- * this so the whole deck has one look.
- */
 interface ModalOverlayProps {
   open: boolean;
   onClose: () => void;
-  /** Stems test ids: `id`-backdrop, `id`-modal, `id`-close. */
   id: string;
-  /** Override the dialog's `data-testid` (defaults to `${id}-modal`). */
   dataTestId?: string;
   title: string;
   subtitle?: string;
@@ -57,7 +48,7 @@ export function ModalOverlay({
           transition={{ duration: reducedMotion ? 0 : motionTokens.micro, ease: 'easeOut' }}
         >
           <div
-            className="absolute inset-0 bg-surface-overlay backdrop-blur-md pointer-events-auto"
+            className="absolute inset-0 bg-surface-overlay pointer-events-auto"
             data-testid={`${id}-backdrop`}
             aria-hidden="true"
             onClick={onClose}
@@ -69,25 +60,27 @@ export function ModalOverlay({
             aria-label={title}
             tabIndex={-1}
             onKeyDown={trapKeyDown}
-            initial={reducedMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+            initial={reducedMotion ? false : { opacity: 0, scale: 0.97, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -6 }}
             transition={{ duration: reducedMotion ? 0 : motionTokens.quick, ease: 'easeOut' }}
-            className={`relative w-full rounded-3xl border border-border bg-surface text-text shadow-2xl p-6 sm:p-8 pointer-events-auto flex flex-col gap-5 ${
-              scrollable ? 'max-h-[85vh] overflow-y-auto' : ''
+            className={`brick-modal relative w-full text-text p-5 sm:p-6 pointer-events-auto flex flex-col gap-4 ${
+              scrollable ? 'max-h-[86vh] overflow-y-auto brick-scroll' : ''
             } ${maxWidth}`}
             data-testid={dataTestId ?? `${id}-modal`}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-4 border-b-2 border-brick-border pb-3">
+              <div className="flex items-center gap-3 min-w-0">
                 {icon && (
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary-text">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
                     {icon}
                   </div>
                 )}
-                <div>
-                  <h2 className="text-lg font-bold text-text">{title}</h2>
-                  {subtitle && <p className="text-xs text-text-muted">{subtitle}</p>}
+                <div className="min-w-0">
+                  <h2 className="text-lg font-extrabold text-text leading-[1.45]">{title}</h2>
+                  {subtitle && (
+                    <p className="text-xs font-medium text-text-muted leading-[1.45]">{subtitle}</p>
+                  )}
                 </div>
               </div>
               <button
@@ -95,15 +88,17 @@ export function ModalOverlay({
                 onClick={onClose}
                 aria-label={`${title} বন্ধ করো`}
                 data-testid={`${id}-close`}
-                className="rounded-lg p-1.5 text-text-muted hover:bg-surface-raised hover:text-text transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="brick-btn flex size-9 shrink-0 items-center justify-center bg-brick-muted text-text cursor-pointer"
               >
-                <X className="size-5" />
+                <X className="size-4 stroke-[2.5]" />
               </button>
             </div>
 
             {children}
 
-            {footer && <div className="mt-1 pt-4 border-t border-border">{footer}</div>}
+            {footer && (
+              <div className="mt-1 pt-3 border-t-2 border-brick-border">{footer}</div>
+            )}
           </motion.section>
         </motion.div>
       )}

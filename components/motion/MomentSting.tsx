@@ -109,7 +109,7 @@ export function MomentSting({ kind, token }: MomentStingProps) {
                 className="flex h-40 w-40 items-center justify-center rounded-full border-4 text-center"
                 style={{ borderColor: visuals.accent, color: visuals.accent }}
               >
-                <span className="px-3 text-sm font-semibold uppercase tracking-widest">
+                <span className="px-3 text-sm font-semibold tracking-normal">
                   {kindLabel(kind)}
                 </span>
               </div>

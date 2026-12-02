@@ -18,7 +18,7 @@ describe('PART A — static tag hygiene across both pools', () => {
       const g = e.gender ?? 'any';
       const r = e.religion ?? 'any';
       expect(['male', 'female', 'any']).toContain(g);
-      expect(['islam', 'hinduism', 'any']).toContain(r);
+      expect(['islam', 'hinduism', 'christianity', 'buddhism', 'any']).toContain(r);
     }
   });
 
@@ -40,7 +40,7 @@ describe('PART A — static tag hygiene across both pools', () => {
 });
 
 describe('PART A — real character audits across gender × religion', () => {
-  const religions = ['islam', 'hinduism'] as const;
+  const religions = ['islam', 'hinduism', 'christianity', 'buddhism'] as const;
 
   function char(seed: number, gender: 'male' | 'female', religion: (typeof religions)[number], age: number): Character {
     const { character } = createCharacter(seed, { gender, religion });
@@ -92,18 +92,22 @@ describe('PART A — real character audits across gender × religion', () => {
 });
 
 describe('PART A — the 50-life simulation sweep', () => {
-  const COMBO_MATRIX: Array<[number, 'male' | 'female', 'islam' | 'hinduism']> = [];
+  const COMBO_MATRIX: Array<[number, 'male' | 'female', 'islam' | 'hinduism' | 'christianity' | 'buddhism']> = [];
   let combo = 0;
-  for (const religion of ['islam', 'hinduism'] as const) {
+  for (const religion of ['islam', 'hinduism', 'christianity', 'buddhism'] as const) {
     for (const gender of ['male', 'female'] as const) {
-      for (let life = 0; life < 14; life++) {
+      for (let life = 0; life < 7; life++) {
         COMBO_MATRIX.push([combo * 1000 + life, gender, religion]);
         combo += 1;
       }
     }
   }
 
-  function auditOneLife(seed: number, gender: 'male' | 'female', religion: 'islam' | 'hinduism'): Array<string> {
+  function auditOneLife(
+    seed: number,
+    gender: 'male' | 'female',
+    religion: 'islam' | 'hinduism' | 'christianity' | 'buddhism',
+  ): Array<string> {
     const { character, rng } = createCharacter(seed, { gender, religion });
     const violations: string[] = [];
 

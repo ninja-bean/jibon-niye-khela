@@ -1,19 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Tab } from './ActiveMenu';
 import {
-  Sparkles,
-  User,
-  Swords,
-  Users,
-  Sliders,
-  Settings,
   Download,
-  Upload,
   Keyboard,
   MoreHorizontal,
+  RotateCcw,
+  Settings,
+  Sliders,
+  Sparkles,
+  Swords,
+  Upload,
+  User,
+  Users,
 } from 'lucide-react';
+import type { AssetsSubTab, Tab } from './ActiveMenu';
 
 interface ControlDeckProps {
   hasCharacter: boolean;
@@ -24,11 +25,12 @@ interface ControlDeckProps {
   onImportClick: () => void;
   onOpenSettings: () => void;
   onOpenShortcuts?: () => void;
-  onOpenActions: (initialTab?: Tab) => void;
+  onOpenActions: (initialTab?: Tab, initialAssetsSubTab?: AssetsSubTab) => void;
   onOpenProfile: () => void;
   onOpenRelations: () => void;
   onStartFreshLife: () => void;
   onOpenCustomLife: () => void;
+  onReset?: () => void;
 }
 
 export function ControlDeck({
@@ -45,15 +47,12 @@ export function ControlDeck({
   onOpenRelations,
   onStartFreshLife,
   onOpenCustomLife,
+  onReset,
 }: ControlDeckProps) {
   const [overflowOpen, setOverflowOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close the overflow menu on any tap outside it. Document-level (not a
-  // fixed backdrop): the footer's backdrop-blur makes it the containing block
-  // for fixed descendants, so an inset-0 backdrop would only cover the deck
-  // strip instead of the viewport.
   useEffect(() => {
     if (!overflowOpen) return;
     const onPointerDown = (e: PointerEvent) => {
@@ -72,9 +71,8 @@ export function ControlDeck({
   };
 
   return (
-    <footer className="fixed bottom-0 inset-x-0 z-20 border-t border-border bg-surface/95 backdrop-blur-2xl">
-      <div className="mx-auto w-full max-w-xl px-3 py-2 flex flex-col gap-2">
-        {/* Tactile Primary Candy Button for Mobile */}
+    <footer className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-brick-border bg-brick-surface">
+      <div className="relative mx-auto flex w-full max-w-xl flex-col gap-2 px-3 py-2">
         {hasCharacter && (
           <button
             type="button"
@@ -82,33 +80,35 @@ export function ControlDeck({
             disabled={!canAgeUp}
             aria-busy={isGeneratingEvent}
             data-testid="age-up"
-            className="group relative flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 border-b-4 border-b-primary-text active:border-b-0 active:translate-y-1 shadow-lg shadow-primary/25 px-4 text-xs font-bold uppercase tracking-widest text-on-primary transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text"
+            className="brick-btn-lg relative flex min-h-[48px] w-full items-center justify-center gap-2 bg-brick-green px-4 text-sm font-black text-ink cursor-pointer disabled:pointer-events-none disabled:opacity-45"
           >
             {isGeneratingEvent ? (
               <>
-                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                <span
+                  className="size-4 animate-spin rounded-full border-2 border-ink border-t-transparent"
+                  aria-hidden="true"
+                />
                 <span>ভাবছে…</span>
               </>
             ) : (
               <>
                 <Sparkles className="size-4" />
-                <span>বয়স (+১ বছর)</span>
+                <span>বয়স বাড়াও (+১ বছর)</span>
               </>
             )}
           </button>
         )}
 
-        {/* 4 Bottom Navigation Tabs */}
-        <nav className="relative grid grid-cols-4 gap-1" aria-label="নিয়ন্ত্রণ">
+        <nav className="relative grid grid-cols-4 gap-1.5" aria-label="নিয়ন্ত্রণ">
           <button
             type="button"
             onClick={onOpenProfile}
             data-testid="deck-tab-profile"
             disabled={!hasCharacter}
-            className="flex flex-col items-center justify-center py-2 rounded-xl text-text-muted hover:text-text hover:bg-surface-raised transition-all disabled:opacity-40"
+            className="brick-btn flex min-h-[46px] flex-col items-center justify-center bg-brick-muted py-1 text-text cursor-pointer disabled:opacity-40"
           >
             <User className="size-4" />
-            <span className="text-[10px] font-medium mt-1">প্রোফাইল</span>
+            <span className="mt-0.5 text-xs font-extrabold leading-[1.45]">প্রোফাইল</span>
           </button>
 
           <button
@@ -116,10 +116,10 @@ export function ControlDeck({
             onClick={() => onOpenActions('school')}
             data-testid="open-actions"
             disabled={!hasCharacter}
-            className="flex flex-col items-center justify-center py-2 rounded-xl text-text-muted hover:text-text hover:bg-surface-raised transition-all disabled:opacity-40"
+            className="brick-btn flex min-h-[46px] flex-col items-center justify-center bg-brick-muted py-1 text-text cursor-pointer disabled:opacity-40"
           >
             <Swords className="size-4" />
-            <span className="text-[10px] font-medium mt-1">কাজকর্ম</span>
+            <span className="mt-0.5 text-xs font-extrabold leading-[1.45]">কাজকর্ম</span>
           </button>
 
           <button
@@ -127,15 +127,12 @@ export function ControlDeck({
             onClick={onOpenRelations}
             data-testid="deck-tab-relatives"
             disabled={!hasCharacter}
-            className="flex flex-col items-center justify-center py-2 rounded-xl text-text-muted hover:text-text hover:bg-surface-raised transition-all disabled:opacity-40"
+            className="brick-btn flex min-h-[46px] flex-col items-center justify-center bg-brick-muted py-1 text-text cursor-pointer disabled:opacity-40"
           >
             <Users className="size-4" />
-            <span className="text-[10px] font-medium mt-1">আত্মীয়স্বজন</span>
+            <span className="mt-0.5 text-xs font-extrabold leading-[1.45]">সম্পর্ক</span>
           </button>
 
-          {/* ⋯ trigger: the whole deck collapses here — new/custom life,
-              settings, shortcuts, save and load all live in this one menu so
-              the four tabs stay perfectly clean (nothing sits below them). */}
           <button
             type="button"
             onClick={() => setOverflowOpen((v) => !v)}
@@ -143,87 +140,105 @@ export function ControlDeck({
             aria-expanded={overflowOpen}
             data-testid="deck-more"
             ref={triggerRef}
-            className="flex flex-col items-center justify-center py-2 rounded-xl text-text-muted hover:text-text hover:bg-surface-raised transition-all"
+            className="brick-btn flex min-h-[46px] flex-col items-center justify-center bg-brick-yellow py-1 text-ink cursor-pointer"
           >
             <MoreHorizontal className="size-4" />
-            <span className="text-[10px] font-medium mt-1">আরও</span>
+            <span className="mt-0.5 text-xs font-extrabold leading-[1.45]">আরও</span>
           </button>
-
-          {overflowOpen && (
-            <div
-              role="menu"
-              aria-label="আরও বিকল্প"
-              data-testid="deck-more-menu"
-              ref={menuRef}
-              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOverflowOpen(false); triggerRef.current?.focus(); } }}
-              className="absolute bottom-full right-0 z-40 mb-2 w-48 overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-xl shadow-black/20"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onStartFreshLife)}
-                data-testid="deck-new-life"
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors"
-              >
-                <Sparkles className="size-3.5" />
-                <span>নতুন জীবন</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onOpenCustomLife)}
-                data-testid="deck-custom-life"
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors"
-              >
-                <Sliders className="size-3.5" />
-                <span>নিজের মতো</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onOpenSettings)}
-                data-testid="deck-open-settings"
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors"
-              >
-                <Settings className="size-3.5" />
-                <span>সেটিংস</span>
-              </button>
-              {onOpenShortcuts && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => run(onOpenShortcuts)}
-                  data-testid="deck-open-shortcuts"
-                  className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors"
-                >
-                  <Keyboard className="size-3.5" />
-                  <span>শর্টকাট</span>
-                </button>
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onExport)}
-                disabled={!hasCharacter}
-                data-testid="export-save"
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors disabled:opacity-40"
-              >
-                <Download className="size-3.5" />
-                <span>সেভ</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onImportClick)}
-                data-testid="deck-import-save"
-                className="flex w-full items-center gap-2 border-t border-border px-3 py-2.5 text-left text-xs font-semibold text-text hover:bg-surface-raised hover:text-text transition-colors"
-              >
-                <Upload className="size-3.5" />
-                <span>লোড</span>
-              </button>
-            </div>
-          )}
         </nav>
+
+        {overflowOpen && (
+          <div
+            role="menu"
+            aria-label="আরও বিকল্প"
+            data-testid="deck-more-menu"
+            ref={menuRef}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setOverflowOpen(false);
+                triggerRef.current?.focus();
+              }
+            }}
+            className="brick-modal absolute bottom-[calc(100%+8px)] right-3 z-50 w-52 max-h-[65vh] overflow-y-auto brick-scroll p-1 space-y-1"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(onStartFreshLife)}
+              data-testid="deck-new-life"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted"
+            >
+              <Sparkles className="size-4 text-primary-text" />
+              <span>নতুন জীবন</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(onOpenCustomLife)}
+              data-testid="deck-custom-life"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted"
+            >
+              <Sliders className="size-4 text-text-muted" />
+              <span>নিজের মতো</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(onOpenSettings)}
+              data-testid="deck-open-settings"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted"
+            >
+              <Settings className="size-4 text-text-muted" />
+              <span>সেটিংস ও অডিও</span>
+            </button>
+            {onOpenShortcuts && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => run(onOpenShortcuts)}
+                data-testid="deck-open-shortcuts"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted"
+              >
+                <Keyboard className="size-4 text-text-muted" />
+                <span>শর্টকাট</span>
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(onExport)}
+              disabled={!hasCharacter}
+              data-testid="export-save"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted disabled:opacity-40"
+            >
+              <Download className="size-4 text-text-muted" />
+              <span>সেভ নামাও</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => run(onImportClick)}
+              data-testid="deck-import-save"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border-t-2 border-brick-border px-3 py-2 text-left text-xs font-extrabold text-text hover:bg-brick-muted"
+            >
+              <Upload className="size-4 text-text-muted" />
+              <span>সেভ লোড করো</span>
+            </button>
+            {onReset && hasCharacter && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => run(onReset)}
+                data-testid="deck-reset"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg border-t-2 border-brick-border px-3 py-2 text-left text-xs font-extrabold text-danger-text hover:bg-danger hover:text-on-danger"
+              >
+                <RotateCcw className="size-4" />
+                <span>রিসেট জীবন</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </footer>
   );

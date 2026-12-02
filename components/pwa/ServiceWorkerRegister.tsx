@@ -12,9 +12,14 @@ export function ServiceWorkerRegister() {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
     const register = () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-        // No offline support in this browser/context — the game still works.
-      });
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/' })
+        .then((reg) => {
+          void reg.update().catch(() => {});
+        })
+        .catch(() => {
+          // No offline support in this browser/context — the game still works.
+        });
     };
 
     if (document.readyState === 'complete') {

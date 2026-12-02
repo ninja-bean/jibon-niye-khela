@@ -69,12 +69,13 @@ describe('job eligibility — requires.trait ~or~ the equivalent flag', () => {
 });
 
 describe('career ladders (E)', () => {
-  it('defines fame-feeding ladders and keeps plain gigs ladder-less', () => {
+  it('defines fame-feeding ladders and gives every job a multi-tier ladder (100% coverage)', () => {
     expect(careerLadder('politician')?.fameFeed).toBe(true);
     expect(careerLadder('pro_athlete')?.fameFeed).toBe(true);
     expect(careerLadder('entertainer')?.fameFeed).toBe(true);
     expect(careerLadder('side_business')?.fameFeed).toBe(false);
-    expect(careerLadder('fastfood')).toBeUndefined();
+    expect(careerLadder('fastfood')?.fameFeed).toBe(false);
+    expect(careerLadder('fastfood')?.titles.length).toBeGreaterThanOrEqual(3);
   });
 
   it('titles the tier, not a flat job title, once the ladder exists', () => {

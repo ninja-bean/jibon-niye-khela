@@ -11,8 +11,14 @@
  */
 
 import type { RNG } from '@/lib/engine/rng';
+import { toBanglaDigits } from '@/lib/engine/localize';
 import { MONEY_MAX, MONEY_MIN, clamp } from '@/lib/engine/stats';
+import { isJailed } from '@/lib/engine/prison';
 import type { Character, FinanceState, LoanKind, Tone } from '@/lib/engine/types';
+
+function formatBdtDigits(amount: number): string {
+  return toBanglaDigits(Math.round(amount).toLocaleString('en-IN'));
+}
 
 export const SAVINGS_RATE = 0.04;
 export const BANKRUPTCY_FIRESALE = 0.6;
@@ -90,12 +96,12 @@ export function depositSavings(character: Character, amount: number): FinanceAct
   const cash = Math.floor(amount);
   if (!character.alive) return { ok: false, text: 'মারা যাওয়ার পরে ব্যাংকের লেনদেন ও দুনিয়ার হিসাব দুটোই বন্ধ — খালি ছয় হাত মাটির তহবিল!', tone: 'neutral' };
   if (cash <= 0 || character.money < cash) {
-    return { ok: false, text: `জমানোর মতো ${cash.toLocaleString()} ট্যাকা পকেটে নাই!`, tone: 'neutral' };
+    return { ok: false, text: `জমানোর মতো ${formatBdtDigits(cash)} ট্যাকা পকেটে নাই!`, tone: 'neutral' };
   }
   const fin = getFinance(character);
   character.money -= cash;
   fin.savings = clamp(fin.savings + cash, 0, MONEY_MAX);
-  return { ok: true, text: `ব্যাংকে ${cash.toLocaleString()} ট্যাকা জমা রাখলা — সঞ্চয়ে সুদের ফুল ফুটতে লাগলো।`, tone: 'good' };
+  return { ok: true, text: `ব্যাংকে ${formatBdtDigits(cash)} ট্যাকা জমা রাখলা — সঞ্চয়ে সুদের ফুল ফুটতে লাগলো।`, tone: 'good' };
 }
 
 export function withdrawSavings(character: Character, amount: number): FinanceActionResult {
@@ -106,13 +112,13 @@ export function withdrawSavings(character: Character, amount: number): FinanceAc
   if (fin.savings < cash) {
     return {
       ok: false,
-      text: `ব্যাংকের খাতায় জমা আছে ${fin.savings.toLocaleString()} ট্যাকা — ${cash.toLocaleString()} তোলতে গেলে হিসাব মুখ থুবড়া খাইবো! আগে জমানো বাড়াও!`,
+      text: `ব্যাংকের খাতায় জমা আছে ${formatBdtDigits(fin.savings)} ট্যাকা — ${formatBdtDigits(cash)} তোলতে গেলে হিসাব মুখ থুবড়া খাইবো! আগে জমানো বাড়াও!`,
       tone: 'neutral',
     };
   }
   fin.savings = Math.max(0, fin.savings - cash);
   character.money = clamp(character.money + cash, MONEY_MIN, MONEY_MAX);
-  return { ok: true, text: `ব্যাংক থেকে ${cash.toLocaleString()} ট্যাকা তুললা — পকেটে ট্যাকা উলটাইয়া আইলো!`, tone: 'good' };
+  return { ok: true, text: `ব্যাংক থেকে ${formatBdtDigits(cash)} ট্যাকা তুললা — পকেটে ট্যাকা উলটাইয়া আইলো!`, tone: 'good' };
 }
 
 export function takeLoan(
@@ -123,12 +129,18 @@ export function takeLoan(
 ): FinanceActionResult {
   const sum = Math.floor(amount);
   if (!character.alive) return { ok: false, text: 'মড়ার কাছ থাইকা ধার নিবার পথ নাই মিয়া — কবরের লোকের কাঁধে কর্জ জমে না!', tone: 'neutral' };
+  if (isJailed(character)) {
+    return { ok: false, text: 'জেলের কয়েদিকে ব্যাংক এক টাকাও ধার দিবো না! আগে মুক্তি পাও!', tone: 'bad' };
+  }
+  if (character.age < 18) {
+    return { ok: false, text: '১৮ বছর বয়স না হইলে ব্যাংক থেকে কোনো ঋণ নেওয়া যাইবো না! আগে সাবালক হও!', tone: 'neutral' };
+  }
   if (sum <= 0) return { ok: false, text: 'কত ট্যাকা ধার নিবা? ঠিক কইরা বোলো!', tone: 'neutral' };
   const fin = getFinance(character);
   if (fin.bankruptcyBlockUntilAge !== undefined && character.age < fin.bankruptcyBlockUntilAge) {
     return {
       ok: false,
-      text: `দেউলিয়া ঘোষণার কালিমা কপালে লইয়া ঘুরছস — ব্যাংকের খাতায় তোর নাম লাল কালি দিয়া চিহ্নিত! আর ${fin.bankruptcyBlockUntilAge - character.age} বছর ধার নিবার স্বপ্ন ভুলে যাও!`,
+      text: `দেউলিয়া ঘোষণার কালিমা কপালে লইয়া ঘুরতাছো — ব্যাংকের খাতায় তোমার নাম লাল কালি দিয়া চিহ্নিত! আর ${toBanglaDigits(fin.bankruptcyBlockUntilAge - character.age)} বছর ধার নেওয়ার সুযোগ নাই!`,
       tone: 'bad',
     };
   }
@@ -144,7 +156,7 @@ export function takeLoan(
   syncDebtFlag(character);
   return {
     ok: true,
-    text: `${LOAN_KIND_LABELS[kind]} হিসেবে ব্যাংক থেকে ${sum.toLocaleString()} ট্যাকা ধার লইলা — সোদে চুকাইতে হইবো, খেয়াল রাখো!`,
+    text: `${LOAN_KIND_LABELS[kind]} হিসেবে ব্যাংক থেকে ${formatBdtDigits(sum)} ট্যাকা ধার লইলা — সুদে চুকাইতে হইবো, খেয়াল রাখো!`,
     tone: 'neutral',
   };
 }
@@ -159,7 +171,7 @@ export function repayLoan(character: Character, loanIdToPay: string, amount?: nu
   if (character.money < toward) {
     return {
       ok: false,
-      text: `এখনো হাতে ${toward.toLocaleString()} ট্যাকা নাই — কিস্তি আপাতত মুলতুবি!`,
+      text: `এখনো হাতে ${formatBdtDigits(toward)} ট্যাকা নাই — কিস্তি আপাতত মুলতুবি!`,
       tone: 'neutral' as const,
     };
   }
@@ -171,7 +183,7 @@ export function repayLoan(character: Character, loanIdToPay: string, amount?: nu
   syncDebtFlag(character);
   return {
     ok: true,
-    text: `ব্যাংকের ধার খাতায় ${toward.toLocaleString()} ট্যাকা শোধ করলা — ঋণের বোঝাটা হালকা হইলো!`,
+    text: `ব্যাংকের ধার খাতায় ${formatBdtDigits(toward)} ট্যাকা শোধ করলা — ঋণের বোঝাটা হালকা হইলো!`,
     tone: 'good',
   };
 }
@@ -211,7 +223,7 @@ export function declareBankruptcy(character: Character): FinanceActionResult {
   return {
     ok: true,
     tone: 'bad',
-    text: `দেউলিয়া ঘোষণা দিলা! আদালতে দিবানালি ম্যানেজার সম্পত্তি সাউজ করে ${realized.toLocaleString()} ট্যাকা আদায় করলো; বাকি ধার পুরাই মাফ। ${BANKRUPTCY_BLOCK_YEARS} বছর ব্যাংকগুলো তোর দিকে কী-ই বা মুখ তুলে চাইবে...`,
+    text: `দেউলিয়া ঘোষণা দিলা! আদালতের রিসিভার সম্পত্তি বাজেয়াপ্ত করে ${formatBdtDigits(realized)} ট্যাকা আদায় করলো; বাকি ধার পুরাই মাফ। আগামী ${toBanglaDigits(BANKRUPTCY_BLOCK_YEARS)} বছর ব্যাংক কোনো নতুন ঋণ দিবে না।`,
   };
 }
 
@@ -233,6 +245,53 @@ export function tickFinance(character: Character): FinanceOutcome | null {
     loan.balance = clamp(loan.balance + interest, 0, MONEY_MAX);
   }
 
+  return null;
+}
+
+/**
+ * Computes annual BDT living expenses (rent, utilities, asset upkeep, dependent care).
+ * Dependent students aged <=24 living unemployed with living parents stay sheltered.
+ */
+export function annualLivingCost(character: Character): number {
+  if (!character.alive || character.age < 19 || isJailed(character)) return 0;
+
+  const hasLivingParent = character.relationships.some(
+    (r) => r.alive && (r.relation === 'mother' || r.relation === 'father'),
+  );
+  const isDependentStudent =
+    character.education.enrolled &&
+    !character.career.jobId &&
+    character.age <= 24 &&
+    !character.flags.includes('has_spouse') &&
+    hasLivingParent;
+  if (isDependentStudent) return 0;
+
+  const ownsHome = character.flags.includes('has_house') || character.assets.some((a) => a.kind === 'home');
+  // Rent (৳96k/yr ≈ ৳8k/mo) vs homeowner utility/maintenance (৳42k/yr)
+  let cost = ownsHome ? 42_000 : 96_000;
+
+  // Vehicle & high-value property maintenance (2% capped reasonably)
+  for (const asset of character.assets) {
+    if (asset.kind === 'car' || asset.kind === 'home') {
+      cost += Math.min(60_000, Math.round(asset.value * 0.015));
+    }
+  }
+
+  // Dependent children (under 22)
+  const dependents = character.relationships.filter(
+    (r) => r.alive && r.relation === 'child' && r.age < 22,
+  ).length;
+  cost += dependents * 24_000;
+
+  return cost;
+}
+
+/** Deducts yearly adult living costs and updates debt status if cash dips negative. */
+export function tickLivingExpenses(character: Character): FinanceOutcome | null {
+  const cost = annualLivingCost(character);
+  if (cost <= 0) return null;
+  character.money = clamp(character.money - cost, MONEY_MIN, MONEY_MAX);
+  syncDebtFlag(character);
   return null;
 }
 

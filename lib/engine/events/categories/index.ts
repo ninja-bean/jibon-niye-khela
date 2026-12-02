@@ -14,7 +14,8 @@ import { tickAssets } from './assets';
 import { tickCareer } from './career';
 import { tickCrime } from './crime';
 import { tickEducation } from './education';
-import { tickFinance } from '@/lib/engine/finance';
+import { tickFinance, tickLivingExpenses } from '@/lib/engine/finance';
+import { tickAmbition } from '@/lib/engine/ambitions';
 import { tickHealth } from './health';
 
 export interface TickReport {
@@ -29,8 +30,10 @@ export function tickSystems(character: Character, rng: RNG): TickReport[] {
     tickEducation(character, rng),
     tickCareer(character, rng),
     tickFinance(character),
+    tickLivingExpenses(character),
     tickAssets(character, rng),
     tickCrime(character),
+    tickAmbition(character),
     tickHealth(character, rng),
   ];
 

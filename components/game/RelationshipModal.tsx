@@ -1,13 +1,17 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useState } from 'react';
 import type { Relationship } from '@/lib/engine/types';
+import { religionCopyFor } from '@/lib/engine/religionCopy';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
 import { relLabel } from '@/lib/ui/relations';
 import { isEstranged } from '@/lib/engine/relationships';
 import { useGameStore } from '@/lib/store/gameStore';
 import { Button } from '@/components/ui/Button';
 import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { NpcChips } from '@/components/game/NpcChips';
+import { WeddingTierModal } from '@/components/game/WeddingTierModal';
 import {
   Heart,
   MessageCircle,
@@ -40,7 +44,6 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
   const character = useGameStore((s) => s.character);
   const actionMessage = useGameStore((s) => s.message);
   const actionRejection = useGameStore((s) => s.rejection);
-  const feedbackText = actionMessage ?? actionRejection;
 
   const interactWithPerson = useGameStore((s) => s.interactWithPerson);
   const callEx = useGameStore((s) => s.callEx);
@@ -54,6 +57,19 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
   const breakupOrDivorce = useGameStore((s) => s.breakupOrDivorce);
   const makeOfficial = useGameStore((s) => s.makeOfficial);
 
+  const [showWeddingModal, setShowWeddingModal] = useState(false);
+  // Isolate inline feedback strictly to actions triggered while inspecting this NPC
+  const [actedRelId, setActedRelId] = useState<string | null>(null);
+
+  const rawFeedback = actionMessage ?? actionRejection;
+  const feedbackText =
+    relationship && actedRelId === relationship.id ? rawFeedback : null;
+  const track = <T,>(fn: () => T): T => {
+    setActedRelId(relationship?.id ?? null);
+    useGameStore.setState({ message: null, rejection: null });
+    return fn();
+  };
+
   if (!relationship || !character) return null;
 
   // Retrieve current live relationship object from store character
@@ -61,16 +77,19 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
   const isEx = liveRel.relation === 'ex';
   const isPartner = liveRel.relation === 'partner' || liveRel.relation === 'dating';
   const isSpouse = liveRel.relation === 'spouse';
+  const relCtx = { religion: character.religion, playerGender: character.gender };
+  const faithCopy = religionCopyFor(character.religion);
 
   const headerIcon = isEx ? <HeartCrack className="size-6" /> : isSpouse || isPartner ? <Heart className="size-6" /> : <UserCheck className="size-6" />;
 
   return (
+    <>
     <ModalOverlay
       open={relationship !== null}
       onClose={onClose}
       id="relationship"
       title={liveRel.name}
-      subtitle={`${relLabel(liveRel.relation)} · বয়স ${liveRel.age}${liveRel.occupation ? ` · ${liveRel.occupation}` : ''}`}
+      subtitle={`${relLabel(liveRel.relation, relCtx)} · বয়স ${toBanglaDigits(liveRel.age)}${liveRel.occupation ? ` · ${liveRel.occupation}` : ''}`}
       icon={headerIcon}
       maxWidth="max-w-md"
       scrollable={false}
@@ -93,18 +112,18 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-text-muted">খাতির ও আন্তরিকতা</span>
-          <span className="font-mono font-bold text-primary-text">{liveRel.meter}%</span>
+          <span className="font-bold tabular-nums text-primary-text">{toBanglaDigits(liveRel.meter)}%</span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+        <div className="h-2 w-full overflow-hidden rounded-lg bg-border">
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
+            className="h-full rounded-lg bg-primary transition-all duration-300"
             style={{ width: `${liveRel.meter}%` }}
           />
         </div>
       </div>
 
       {/* Action Hub */}
-      <div className="max-h-[50vh] space-y-4 overflow-y-auto">
+      <div className="max-h-[54vh] space-y-4 overflow-y-auto pr-1.5 custom-scrollbar">
         {feedbackText && (
           <motion.div
             key={feedbackText}
@@ -114,7 +133,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-medium ${
+            className={`flex items-start gap-2 rounded-lg border p-3 text-xs font-medium ${
               actionMessage
                 ? 'border-tone-good/30 bg-tone-good/10 text-tone-text-good'
                 : 'border-danger-border bg-danger/10 text-danger-text'
@@ -132,13 +151,13 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
         {/* 1. EX-PARTNER ACTIONS */}
         {isEx && (
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <p className="text-xs font-bold tracking-normal text-text-muted">
               প্রাক্তন সংক্রান্ত কারবার
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
-                onClick={() => callEx(liveRel.id)}
+                onClick={() => track(() => callEx(liveRel.id))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Phone className="size-3.5 text-tone-neutral" />
@@ -146,7 +165,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => hookupEx(liveRel.id)}
+                onClick={() => track(() => hookupEx(liveRel.id))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Flame className="size-3.5 text-tone-bad" />
@@ -154,7 +173,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="primary"
-                onClick={() => reuniteEx(liveRel.id)}
+                onClick={() => track(() => reuniteEx(liveRel.id))}
                 className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Heart className="size-3.5" />
@@ -162,7 +181,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="danger"
-                onClick={() => insultEx(liveRel.id)}
+                onClick={() => track(() => insultEx(liveRel.id))}
                 className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <AlertTriangle className="size-3.5" />
@@ -173,16 +192,16 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
         )}
 
         {/* 2. PARTNER / SPOUSE ACTIONS */}
-        {(isPartner || isSpouse) && (
+        {(isPartner || isSpouse) && liveRel.alive && (
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <p className="text-xs font-bold tracking-normal text-text-muted">
               সংসার ও ভালোবাসার বিশেষ পদক্ষেপ
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {liveRel.relation === 'dating' && (
+              {liveRel.relation === 'dating' && !character.relationships.some((r) => r.relation === 'spouse' && r.alive) && (
                 <Button
                   variant="primary"
-                  onClick={() => makeOfficial(liveRel.id)}
+                  onClick={() => track(() => makeOfficial(liveRel.id))}
                   data-testid={`make-official-modal-${liveRel.id}`}
                   className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
                 >
@@ -190,34 +209,26 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
                   মনের মানুষ বানাও (অফিশিয়াল)
                 </Button>
               )}
-              <Button variant="secondary" onClick={() => datePartner(liveRel.id)} className="py-2 text-xs">
+              <Button variant="secondary" onClick={() => track(() => datePartner(liveRel.id))} className="py-2 text-xs">
                 ডেট মারা (৳২০০)
               </Button>
-              <Button variant="secondary" onClick={() => giveGift(liveRel.id)} className="py-2 text-xs">
+              <Button variant="secondary" onClick={() => track(() => giveGift(liveRel.id))} className="py-2 text-xs">
                 তোহফা দেওয়া (৳৪০০)
               </Button>
-              {liveRel.relation === 'partner' && (
+              {liveRel.relation === 'partner' && liveRel.alive && (
                 <Button
                   variant="primary"
-                  onClick={() => propose(liveRel.id, 'kazi_office')}
-                  className="py-2 text-xs"
+                  onClick={() => setShowWeddingModal(true)}
+                  data-testid={`relationship-propose-${liveRel.id}`}
+                  className="col-span-2 py-2 text-xs"
                 >
-                  কাজী অফিসে প্রস্তাব (৳২,০০০)
-                </Button>
-              )}
-              {liveRel.relation === 'partner' && (
-                <Button
-                  variant="primary"
-                  onClick={() => propose(liveRel.id, 'community_center')}
-                  className="py-2 text-xs"
-                >
-                  কমিউনিটি সেন্টারে (৳৮,০০০)
+                  বিয়ের প্রস্তাব দেও
                 </Button>
               )}
               {character.age >= 18 && (
                 <Button
                   variant="secondary"
-                  onClick={() => haveBaby(liveRel.id)}
+                  onClick={() => track(() => haveBaby(liveRel.id))}
                   className="col-span-2 border-tone-good/40 py-2 text-xs text-tone-text-good"
                 >
                   <Baby className="mr-1.5 inline size-3.5" />
@@ -226,10 +237,10 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               )}
               <button
                 type="button"
-                onClick={() => breakupOrDivorce(liveRel.id)}
-                className="rounded-xl border border-danger-border bg-danger/10 py-2 text-xs font-semibold text-danger-text transition-all hover:bg-danger/20 active:scale-[0.98]"
+                onClick={() => track(() => breakupOrDivorce(liveRel.id))}
+                className="col-span-2 rounded-lg border border-danger-border bg-danger/10 py-2 text-xs font-semibold text-danger-text transition-all hover:bg-danger/20 active:scale-[0.98]"
               >
-                {isSpouse ? 'তালাক / ডিভোর্স' : 'ব্রেকআপ'}
+                {isSpouse ? faithCopy.divorceTerm : 'ব্রেকআপ করো'}
               </button>
             </div>
           </div>
@@ -238,13 +249,13 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
         {/* 2.5 CHILD-RAISING ACTIONS */}
         {liveRel.relation === 'child' && liveRel.alive && (
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <p className="text-xs font-bold tracking-normal text-text-muted">
               সন্তান বড় করার কারবার
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'praise_child')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'praise_child'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Trophy className="size-3.5 text-tone-good" />
@@ -252,15 +263,15 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'child_treat')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'child_treat'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Candy className="size-3.5 text-tone-good" />
-                <span>মিষ্টি / খেলনা কিনা দেবে (৳১৫০)</span>
+                <span>মিষ্টি / খেলনা (৳১৫০)</span>
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'discipline_child')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'discipline_child'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs text-tone-text-bad"
               >
                 <ShieldAlert className="size-3.5 text-tone-bad" />
@@ -268,7 +279,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'child_allowance')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'child_allowance'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Coins className="size-3.5 text-tone-good" />
@@ -281,18 +292,18 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
         {/* 2.6 CLASSMATE / COWORKER ACTIONS */}
         {(liveRel.relation === 'classmate' || liveRel.relation === 'coworker') && liveRel.alive && (
           <div className="space-y-2">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-normal text-text-muted">
               {liveRel.relation === 'classmate' ? (
                 <GraduationCap className="size-3.5 text-tone-neutral" />
               ) : (
                 <Briefcase className="size-3.5 text-tone-neutral" />
               )}
-              {liveRel.relation === 'classmate' ? 'সহপাঠী সংক্রান্ত' : 'সহকর্মীর সংসার'}
+              {liveRel.relation === 'classmate' ? 'সহপাঠী সংক্রান্ত' : 'সহকর্মীর সাথে সম্পর্ক'}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'befriend')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'befriend'))}
                 className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <HeartHandshake className="size-3.5 text-tone-good" />
@@ -301,27 +312,27 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               {character.age >= 16 && (
                 <Button
                   variant="secondary"
-                  onClick={() => interactWithPerson(liveRel.id, 'ask_out_peer')}
+                  onClick={() => track(() => interactWithPerson(liveRel.id, 'ask_out_peer'))}
                   className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs text-tone-text-good"
                 >
                   <Heart className="size-3.5 text-tone-good" />
-                  <span>প্রেমের প্রস্তাব (হাবি করা)</span>
+                  <span>প্রেমের প্রস্তাব দেও</span>
                 </Button>
               )}
             </div>
           </div>
         )}
 
-        {/* 3. UNIVERSAL SOCIAL ACTIONS (For all alive non-ex or regular interactions) */}
+        {/* 3. UNIVERSAL SOCIAL ACTIONS */}
         {!isEx && liveRel.alive && character.age >= 5 && (
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <p className="text-xs font-bold tracking-normal text-text-muted">
               সামাজিক মেলামেশা
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'spend_time')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'spend_time'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Sparkles className="size-3.5 text-tone-good" />
@@ -329,7 +340,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'chat')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'chat'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <MessageCircle className="size-3.5 text-tone-neutral" />
@@ -337,7 +348,7 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'compliment')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'compliment'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs"
               >
                 <Smile className="size-3.5 text-tone-good" />
@@ -345,19 +356,18 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'insult')}
+                onClick={() => track(() => interactWithPerson(liveRel.id, 'insult'))}
                 className="flex items-center justify-center gap-2 py-2 text-xs text-tone-text-bad"
               >
                 <AlertTriangle className="size-3.5 text-tone-bad" />
                 <span>কথা শুনানো (ঝগড়া)</span>
               </Button>
 
-              {/* Ask for money from parents, grandparents, spouse, or partner */}
               {['mother', 'father', 'grandparent', 'spouse', 'partner'].includes(liveRel.relation) &&
                 liveRel.alive && (
                   <Button
                     variant="secondary"
-                    onClick={() => interactWithPerson(liveRel.id, 'ask_money')}
+                    onClick={() => track(() => interactWithPerson(liveRel.id, 'ask_money'))}
                     className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
                   >
                     <Coins className="size-3.5 text-tone-good" />
@@ -365,19 +375,21 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
                   </Button>
                 )}
 
-              <Button
-                variant="secondary"
-                onClick={() => interactWithPerson(liveRel.id, 'gift')}
-                className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
-              >
-                <Gift className="size-3.5 text-tone-funny" />
-                <span>তোহফা দেওয়া (৳৩০০)</span>
-              </Button>
+              {!(isPartner || isSpouse) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => track(() => interactWithPerson(liveRel.id, 'gift'))}
+                  className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs"
+                >
+                  <Gift className="size-3.5 text-tone-funny" />
+                  <span>তোহফা দেওয়া (৳৩০০)</span>
+                </Button>
+              )}
 
               {isEstranged(liveRel) && (
                 <Button
                   variant="secondary"
-                  onClick={() => interactWithPerson(liveRel.id, 'make_peace')}
+                  onClick={() => track(() => interactWithPerson(liveRel.id, 'make_peace'))}
                   className="col-span-2 flex items-center justify-center gap-2 py-2 text-xs text-tone-text-good"
                 >
                   <HeartHandshake className="size-3.5 text-tone-good" />
@@ -389,5 +401,20 @@ export function RelationshipModal({ relationship, onClose }: RelationshipModalPr
         )}
       </div>
     </ModalOverlay>
+
+    {showWeddingModal && (
+      <WeddingTierModal
+        open={showWeddingModal}
+        partnerName={liveRel.name}
+        religion={character.religion}
+        balance={character.money}
+        onSelect={(style) => {
+          setShowWeddingModal(false);
+          track(() => propose(liveRel.id, style));
+        }}
+        onClose={() => setShowWeddingModal(false)}
+      />
+    )}
+    </>
   );
 }

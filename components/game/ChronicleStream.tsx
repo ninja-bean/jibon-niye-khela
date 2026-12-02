@@ -1,23 +1,19 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { LifeEventLogEntry } from '@/lib/engine/types';
-import { TONE_META } from '@/lib/theme/concepts';
 import { Icon } from '@/components/ui/Icon';
+import type { LifeEventLogEntry } from '@/lib/engine/types';
+import { motion as _themeMotion } from '@/lib/theme';
+import { TONE_META } from '@/lib/theme/concepts';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
 
-/**
- * Chronicle Stream (UI-DESIGN.md §2.2, the middle ~70% scroll body): the flat
- * life-log list becomes a vertical timeline grouped by year. Each age begins
- * with a thin hairline + "Year N" label; each entry renders a flat tone icon
- * anchor from the shared lookup. On Age Up the newest entry scrolls into view
- * (instant when reduced motion is forcing).
- */
+void _themeMotion;
+
 export function ChronicleStream({
   history,
   scrollContainerId,
 }: {
   history: LifeEventLogEntry[];
-  /** ID of the scroll container element (tablet/desktop internal scroll). */
   scrollContainerId?: string;
 }) {
   const endRef = useRef<HTMLDivElement>(null);
@@ -34,7 +30,10 @@ export function ChronicleStream({
     if (scrollContainerId) {
       const container = document.getElementById(scrollContainerId);
       if (container) {
-        container.scrollTo({ top: container.scrollHeight, behavior: reduced ? 'auto' : 'smooth' });
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: reduced ? 'auto' : 'smooth',
+        });
         return;
       }
     }
@@ -43,8 +42,11 @@ export function ChronicleStream({
 
   if (history.length === 0) {
     return (
-      <div className="px-4 py-6 text-center text-sm text-text-muted" data-testid="chronicle-stream">
-        তোমার জীবনের পান্ডুলিপি শুরু হয় প্রথম বছর গড়ানোর সাথেই।
+      <div
+        className="brick-card-muted px-4 py-6 text-center text-sm font-bold text-text-muted"
+        data-testid="chronicle-stream"
+      >
+        তোমার জীবনের পাণ্ডুলিপি শুরু হয় প্রথম বছর গড়ানোর সাথেই।
       </div>
     );
   }
@@ -58,39 +60,68 @@ export function ChronicleStream({
   const years = [...byAge.entries()].sort((a, b) => a[0] - b[0]);
 
   return (
-    <ol className="py-4" data-testid="chronicle-stream">
-      {years.map(([age, entries]) => (
-        <li key={age} aria-label={`বয়স ${age}`}>
-          <div className="flex items-center gap-2 px-4">
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-            <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-              বয়স {age}
-            </span>
-            <span className="h-px flex-1 bg-border" aria-hidden="true" />
-          </div>
-          <ul className="mt-2 space-y-2 px-4">
-            {entries.map((entry, index) => {
-              const tone = TONE_META[entry.tone];
-              return (
-                <li
-                  key={`${entry.age}-${entry.text.slice(0, 20)}-${index}`}
-                  className="flex items-start gap-3 rounded-md border border-border bg-surface px-3 py-2.5"
-                  data-tone={entry.tone}
-                >
-                  <span
-                    className="mt-0.5 flex size-6 shrink-0 items-center justify-center border border-border"
-                    style={{ color: tone.fillVar }}
-                    aria-hidden="true"
+    <ol className="space-y-4 py-4" data-testid="chronicle-stream">
+      {years.map(([age, entries], idx) => {
+        const isCurrent = idx === years.length - 1;
+        return (
+          <li key={age} aria-label={`বয়স ${toBanglaDigits(age)}`}>
+            <div className="flex items-center gap-3 px-4 pt-2">
+              <div
+                className={`brick-card-sm relative shrink-0 px-3 py-0.5 text-xs font-black ${
+                  isCurrent ? 'bg-brick-yellow text-ink' : 'bg-brick-muted text-text'
+                }`}
+              >
+                বয়স {toBanglaDigits(age)}
+              </div>
+              <span className="h-[2px] flex-1 bg-brick-border opacity-35" aria-hidden="true" />
+            </div>
+            <ul className="mt-2.5 space-y-2 px-4">
+              {entries.map((entry, index) => {
+                const tone = TONE_META[entry.tone];
+                return (
+                  <li
+                    key={`${entry.age}-${entry.text.slice(0, 20)}-${index}`}
+                    className="brick-card-sm flex items-start gap-3 bg-brick-surface px-3.5 py-2.5"
+                    data-tone={entry.tone}
                   >
-                    <Icon name={tone.icon} size={14} />
-                  </span>
-                  <p className="min-w-0 flex-1 text-sm leading-relaxed text-text">{entry.text}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </li>
-      ))}
+                    <span
+                      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-muted"
+                      style={{ color: tone.fillVar }}
+                      aria-hidden="true"
+                    >
+                      <Icon name={tone.icon} size={14} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium leading-[1.6] text-text">
+                        {toBanglaDigits(entry.text)}
+                      </p>
+                      {entry.deltas && entry.deltas.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {entry.deltas.map((delta, di) => (
+                            <span
+                              key={`${delta.labelBn}-${di}`}
+                              className={`brick-badge inline-flex items-center gap-1 px-2 py-0.5 text-xs font-extrabold ${
+                                delta.tone === 'good'
+                                  ? 'bg-brick-green text-ink'
+                                  : delta.tone === 'bad'
+                                    ? 'bg-danger text-on-danger'
+                                    : 'bg-brick-muted text-text'
+                              }`}
+                            >
+                              <span>{delta.labelBn}</span>
+                              <span>{toBanglaDigits(delta.value)}</span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
       <div ref={endRef} aria-hidden="true" />
     </ol>
   );

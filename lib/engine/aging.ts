@@ -8,17 +8,39 @@ import { resetActivityBudget } from './activity';
 import { applyRelationshipNeglect } from './relationships';
 import { drawYearlyEvents, resolveEventChoice } from './events/registry';
 import { createCharacter } from './character';
+import { formatCauseOfDeath, formatRelationLabel, toBanglaDigits } from './localize';
 import type { AgeUpResult, Character, LifeEventDef, Relation } from './types';
 
 export const UPPER_AGE_BOUND = 130;
+
+/**
+ * Keeps the statHistory sample for `character.age` synchronized with current stats
+ * so LifeChart terminal points match final death/end-of-year StatBars cleanly.
+ */
+export function syncStatHistoryEntry(character: Character): void {
+  const sample = {
+    age: character.age,
+    health: character.stats.health,
+    happiness: character.stats.happiness,
+    smarts: character.stats.smarts,
+    looks: character.stats.looks,
+  };
+  const last = character.statHistory[character.statHistory.length - 1];
+  if (last && last.age === character.age) {
+    character.statHistory[character.statHistory.length - 1] = sample;
+  } else {
+    character.statHistory.push(sample);
+  }
+}
 
 export function killCharacter(character: Character, cause: string): void {
   if (!character.alive) return;
   character.alive = false;
   character.causeOfDeath = cause;
+  syncStatHistoryEntry(character);
   character.history.push({
     age: character.age,
-    text: `Life came to an end at ${character.age} years old. Cause: ${cause}.`,
+    text: `${toBanglaDigits(character.age)} বছর বয়সে জীবনের পরিসমাপ্তি ঘটলো। মৃত্যুর কারণ: ${formatCauseOfDeath(cause)}।`,
     tone: 'bad',
   });
 }
@@ -42,6 +64,7 @@ function applyDeathChecks(character: Character, rng: RNG): void {
 /** Run death checks after a player resolves an event whose effects may be fatal. */
 export function checkForDeath(character: Character, rng: RNG): void {
   applyDeathChecks(character, rng);
+  syncStatHistoryEntry(character);
 }
 
 /**
@@ -86,7 +109,10 @@ export function ageNonFamilyNpcs(character: Character, rng: RNG): void {
 
     if (rng.chance(npcDeathChance(rel.age))) {
       rel.alive = false;
-      const label = rel.relation === 'friend' ? 'পাক্কা দোস্ত' : rel.relation;
+      const label = formatRelationLabel(rel.relation, {
+        religion: character.religion,
+        playerGender: character.gender,
+      });
       character.history.push({
         age: character.age,
         text: `${rel.name}-র (${label}) মৃত্যুর খবরে মন খারাপ হইলো। ধারেকারে আর কেউ নাই।`,
@@ -130,6 +156,7 @@ export function ageUp(character: Character, rng: RNG): AgeUpResult {
   tickSystems(character, rng);
 
   applyDeathChecks(character, rng);
+  syncStatHistoryEntry(character);
 
   const firedEvents: LifeEventDef[] = [];
   if (character.alive) {

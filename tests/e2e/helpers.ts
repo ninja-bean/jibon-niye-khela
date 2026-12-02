@@ -6,7 +6,9 @@ export async function readDisplayedState(page: Page) {
   const ageText = await page.getByTestId('character-summary').textContent();
   const moneyText = await page.getByTestId('money').textContent();
 
-  const ageMatch = ageText?.match(/(\d+)/);
+  const bnToAscii = (s: string) =>
+    s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  const ageMatch = ageText?.match(/([০-৯0-9]+)/);
   const health = await page.getByRole('progressbar', { name: 'স্বাস্থ্য' }).getAttribute('aria-valuenow');
   const happiness = await page
     .getByRole('progressbar', { name: 'সুখ-খুশি' })
@@ -16,7 +18,7 @@ export async function readDisplayedState(page: Page) {
 
   return {
     name: summary?.trim() ?? '',
-    age: ageMatch ? Number(ageMatch[1]) : null,
+    age: ageMatch ? Number(bnToAscii(ageMatch[1])) : null,
     money: moneyText?.trim() ?? '',
     stats: { health, happiness, smarts, looks },
   };
@@ -47,9 +49,11 @@ export async function resolveAllEvents(page: Page): Promise<void> {
           getState: () => {
             pendingEvents?: Array<{ choices?: Array<{ id?: string }> }>;
             pendingBirths?: Array<{ partnerRelId: string }>;
+            pendingMilestones?: Array<{ id: string }>;
             currentEventIndex?: number;
             resolveCurrentChoice?: (choiceId: string) => unknown;
             nameBaby?: (partnerRelId: string, name: string) => unknown;
+            resolveMilestone?: (milestoneId: string, actionId: string) => unknown;
             isGeneratingEvent?: boolean;
           };
         };
@@ -58,6 +62,13 @@ export async function resolveAllEvents(page: Page): Promise<void> {
       const tick = () => {
         const s = store?.getState();
         if (s?.isGeneratingEvent) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        // Proactive lifecycle milestone modals (Phase 4): auto-skip when generic loop runs.
+        const milestone = s?.pendingMilestones?.[0];
+        if (milestone?.id) {
+          s?.resolveMilestone?.(milestone.id, 'skip');
           requestAnimationFrame(tick);
           return;
         }

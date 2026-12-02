@@ -5,7 +5,7 @@ import path from 'node:path';
 const ARTIFACT_DIR = 'C:/Users/HP/.gemini/antigravity/brain/c93f50e2-6964-46ea-89cd-0795e170fea5';
 
 test.describe('Phase 1 Gate — Bangla Typography & Conjunct Verification', () => {
-  test('renders Baloo Da 2 and Hind Siliguri cleanly across 20 sentences and 40 conjuncts with 0 tofu boxes', async ({
+  test('renders Noto Sans Bengali cleanly across 20 sentences and 40 conjuncts with 0 tofu boxes', async ({
     page,
   }) => {
     // 1. Visit font test page
@@ -18,7 +18,7 @@ test.describe('Phase 1 Gate — Bangla Typography & Conjunct Verification', () =
     await expect(heading).toContainText('জীবন নিয়ে খেলা — ঢাকাইয়া ফন্ট ও যুক্তাক্ষর টেস্ট');
 
     // 3. Verify Canonical Lines
-    await expect(page.getByTestId('canonical-birth')).toContainText('আব্বে হালায়!');
+    await expect(page.getByTestId('canonical-birth')).toContainText('আব্বে শোন!');
     await expect(page.getByTestId('canonical-first-call')).toContainText('আব্বে পিচ্চি!');
 
     // 4. Verify all 40 conjunct cards render non-empty text
@@ -68,8 +68,8 @@ test.describe('Phase 1 Gate — Bangla Typography & Conjunct Verification', () =
     console.log('Computed Display Font:', displayFont);
     console.log('Computed Body Font:', bodyFont);
 
-    expect(displayFont).toMatch(/Baloo/i);
-    expect(bodyFont).toMatch(/Hind/i);
+    expect(displayFont).toMatch(/Noto.*Bengali/i);
+    expect(bodyFont).toMatch(/Noto.*Bengali/i);
 
     // 8. Capture Real Screenshots for Gate 1 Evidence
     const imgDir = path.resolve(process.cwd(), 'public/images');

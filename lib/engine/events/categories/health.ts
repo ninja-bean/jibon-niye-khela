@@ -154,3 +154,18 @@ export function visitDoctor(character: Character): HealthOutcome {
     tone: 'good',
   };
 }
+
+/** Binding transition: hospitalize a character from an event outcome and charge fee. */
+export function hospitalizeCharacter(
+  character: Character,
+  cost: number,
+  conditionBn?: string,
+): { cost: number } {
+  void conditionBn;
+  const bill = Math.max(0, Math.round(cost));
+  applyStatEffects(character, {
+    money: bill > 0 ? -bill : 0,
+    addFlag: 'ill_recovered',
+  });
+  return { cost: bill };
+}

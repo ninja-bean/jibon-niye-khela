@@ -10,6 +10,7 @@
 
 import type { RNG } from '@/lib/engine/rng';
 import { applyStatEffects } from '@/lib/engine/stats';
+import { isJailed } from '@/lib/engine/prison';
 import type { AssetKind, Character, Tone } from '@/lib/engine/types';
 
 export interface AssetOutcome {
@@ -27,12 +28,12 @@ export interface SellAssetResult extends AssetOutcome {
 }
 
 const DEFAULT_PRICE: Record<AssetKind, number> = {
-  car: 8_500,
-  home: 90_000,
-  jewelry: 1_200,
-  collectible: 600,
-  stock: 1_000,
-  crypto: 500,
+  car: 150_000,
+  home: 1_800_000,
+  jewelry: 25_000,
+  collectible: 12_000,
+  stock: 20_000,
+  crypto: 10_000,
 };
 
 const NAMES: Record<AssetKind, readonly string[]> = {
@@ -98,6 +99,9 @@ export function buyAsset(
   options: { name?: string; price?: number } = {},
 ): BuyAssetResult {
   if (!character.alive) return { bought: false, text: 'মারাই গেছো, কেনাকাটায় নামবা? কবরস্থানের জমির খাতা তো তোমার নামে পুরান!', tone: 'bad' };
+  if (isJailed(character)) {
+    return { bought: false, text: 'জেলের ভেতর বইসা বাড়ি-গাড়ি বা শেয়ার কেনা যাইবো না! আগে খালাস পাও!', tone: 'bad' };
+  }
   const price = Math.max(0, Math.round(options.price ?? DEFAULT_PRICE[kind]));
 
   const speculative = kind === 'stock' || kind === 'crypto';
@@ -127,6 +131,9 @@ export function buyAsset(
 }
 
 export function sellAsset(character: Character, rng: RNG, assetId: string): SellAssetResult {
+  if (isJailed(character)) {
+    return { sold: false, proceeds: 0, text: 'জেলের গারদে থাইকা সম্পত্তি বেচাবিক্রি করা যাইবো না! আগে খালাস পাও!', tone: 'bad' };
+  }
   const index = character.assets.findIndex((a) => a.id === assetId);
   if (index === -1) return { sold: false, proceeds: 0, text: 'ওই জিনিস তো তুমি চুরিও করো নাই — বিক্রি করবা কী? আগে কিনে নাও মিয়া!', tone: 'neutral' };
   const [asset] = character.assets.splice(index, 1);

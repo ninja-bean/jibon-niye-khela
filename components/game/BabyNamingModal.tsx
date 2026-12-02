@@ -1,33 +1,20 @@
 'use client';
 
-import { useState } from 'react';
 import { Baby } from 'lucide-react';
-import { ModalOverlay } from '@/components/ui/ModalOverlay';
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { useGameStore } from '@/lib/store/gameStore';
-import { MUSLIM_MALE_NAMES, MUSLIM_FEMALE_NAMES, HINDU_MALE_NAMES, HINDU_FEMALE_NAMES } from '@/content/names';
+import { ModalOverlay } from '@/components/ui/ModalOverlay';
+import { religionNamePools } from '@/content/names';
+import { toBanglaDigits } from '@/lib/engine/localize';
 import type { Religion } from '@/lib/engine/types';
+import { useGameStore } from '@/lib/store/gameStore';
 
 function nameSuggestions(religion: Religion, babyGender: 'male' | 'female'): string[] {
-  const pool =
-    religion === 'hinduism'
-      ? babyGender === 'male'
-        ? HINDU_MALE_NAMES
-        : HINDU_FEMALE_NAMES
-      : babyGender === 'male'
-        ? MUSLIM_MALE_NAMES
-        : MUSLIM_FEMALE_NAMES;
-  return [...pool].slice(0, 4) as unknown as string[];
+  const pools = religionNamePools(religion);
+  const pool = babyGender === 'male' ? pools.male : pools.female;
+  return [...pool].slice(0, 4);
 }
 
-/**
- * Baby-naming modal (J): fires when age-up surfaces a due pregnancy. The
- * player picks/names the newborn in Dhakaiya Bangla; `nameBaby` then births
- * the child into the household. Several babies born the same year are named
- * one after another (each name removes its entry, so the next pending baby
- * slides into view). "পরে ঠিক করবো" dismisses the prompt and lets the
- * auto-name safety net settle it on the next age-up.
- */
 export function BabyNamingModal() {
   const pendingBirths = useGameStore((s) => s.pendingBirths);
   const character = useGameStore((s) => s.character);
@@ -54,16 +41,20 @@ export function BabyNamingModal() {
   return (
     <ModalOverlay
       open={open}
-      onClose={() => undefined}
+      onClose={() => setDismissedRelId(current.partnerRelId)}
       id="baby-naming"
       title={`নামের ভূষি — ${genderLabel} সন্তান`}
       subtitle={`${current.partnerName}-এর কোল আলো কইরা ফুটফুটে ${genderLabel} আসতাছে — নামডা কি রাখবা?`}
-      icon={<Baby className="size-6" />}
+      icon={<Baby className="size-5" />}
       maxWidth="max-w-md"
       scrollable={false}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDismissedRelId(current.partnerRelId)} className="text-xs">
+          <Button
+            variant="secondary"
+            onClick={() => setDismissedRelId(current.partnerRelId)}
+            className="text-xs"
+          >
             পরে ঠিক করবো
           </Button>
           <Button onClick={() => submit(draft)} className="text-xs">
@@ -79,7 +70,7 @@ export function BabyNamingModal() {
               key={s}
               type="button"
               onClick={() => submit(s)}
-              className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary-text transition-all hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="brick-btn bg-brick-yellow px-3 py-1.5 text-xs font-extrabold text-ink cursor-pointer"
               data-testid={`baby-name-suggest-${s}`}
             >
               {s}
@@ -87,29 +78,22 @@ export function BabyNamingModal() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submit(draft);
-            }}
-            placeholder="নতুন নাম লিখো…"
-            className="w-full rounded-xl border border-border bg-surface-raised px-3 py-2 text-sm text-text outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
-            data-testid="baby-name-input"
-          />
-        </div>
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submit(draft);
+          }}
+          placeholder="নতুন নাম লিখো…"
+          className="brick-input w-full px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-brick-blue"
+          data-testid="baby-name-input"
+        />
 
         {pendingBirths.length > 1 && (
-          <p className="text-xs text-text-muted">আরো জোড়া খবর আসতাছে — {pendingBirths.length}টা বাকি আছে</p>
+          <p className="text-xs font-bold text-text-muted">
+            আরো জোড়া খবর আসতাছে — {toBanglaDigits(pendingBirths.length)}টা বাকি আছে
+          </p>
         )}
-
-        <p className="text-xs leading-relaxed text-text-muted">
-          &quot;পরে ঠিক করবো&quot; কইলেও আমরা ঠিক করি, পরের বছরে ছাগলছানা নাম পাইয়া যাইবো!
-        </p>
-        <div className="pointer-events-none select-none text-center text-lg" aria-hidden="true">
-          👶
-        </div>
       </div>
     </ModalOverlay>
   );

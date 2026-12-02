@@ -35,12 +35,24 @@ async function drainOne(page: Page, strategy: Strategy): Promise<boolean> {
         __JNK_GAME_STORE__?: {
           getState: () => {
             pendingEvents?: Array<{ choices?: Array<{ id?: string }> }>;
+            pendingMilestones?: Array<{ id: string }>;
+            pendingBirths?: Array<{ partnerRelId: string }>;
             currentEventIndex?: number;
             resolveCurrentChoice?: (choiceId: string) => unknown;
+            resolveMilestone?: (milestoneId: string, actionId: string) => unknown;
+            nameBaby?: (partnerRelId: string, name: string) => unknown;
           };
         };
       }).__JNK_GAME_STORE__;
       const s = store?.getState();
+      if (s?.pendingMilestones && s.pendingMilestones.length > 0) {
+        s.resolveMilestone?.(s.pendingMilestones[0].id, 'skip');
+        return 1;
+      }
+      if (s?.pendingBirths && s.pendingBirths.length > 0) {
+        s.nameBaby?.(s.pendingBirths[0].partnerRelId, 'আবরার');
+        return 1;
+      }
       if (!s || !s.pendingEvents || s.pendingEvents.length === 0) return 0;
       const event = s.pendingEvents[s.currentEventIndex ?? 0] ?? s.pendingEvents[0];
       const choices = event?.choices ?? [];
@@ -90,10 +102,13 @@ async function drainAll(page: Page, strategy: Strategy): Promise<void> {
 
 async function readLifeSummary(page: Page) {
   const text = (await page.getByTestId('life-summary').textContent()) ?? '';
-  const name = text.match(/(.+?) মোট /)?.[1]?.trim() ?? '';
-  const age = Number(text.match(/মোট (\d+) বছর/)?.[1] ?? -1);
-  const cause = text.match(/মৃত্যুর কারণ: (.+)/)?.[1]?.trim() ?? '';
-  const worth = text.match(/\$ [\d,.]+(\.\d+)?K?/)?.[0] ?? '';
+  const bnToAscii = (s: string) =>
+    s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  const name = ((await page.getByTestId('life-summary').locator('h1').textContent()) ?? '').trim();
+  const ageMatch = text.match(/মোট ([০-৯0-9]+) বছর/)?.[1];
+  const age = ageMatch ? Number(bnToAscii(ageMatch)) : -1;
+  const cause = text.match(/মৃত্যুর কারণ:\s*(.+)/)?.[1]?.trim() ?? '';
+  const worth = text.match(/-?৳\s?[০-৯0-9,.]+/)?.[0] ?? '';
   const ribbons = (await page.getByTestId('life-ribbons').textContent().catch(() => '')) ?? '';
   const timeline = (await page.getByTestId('life-timeline').textContent().catch(() => '')) ?? '';
   return {
@@ -157,7 +172,7 @@ test.describe('Final Gate B — completely disabled effects are still playable',
 
     // Completed AND the death screen is structurally sound under zero effects.
     await expect(page.getByTestId('life-summary')).toBeVisible();
-    await expect(page.getByTestId('life-chart-section')).toBeVisible();
+    await expect(page.getByTestId('share-preview-card')).toBeVisible();
     await expect(page.getByTestId('life-ribbons')).toBeVisible();
     await expect(page.getByTestId('life-timeline')).toBeVisible();
     await expect(page.getByTestId('error')).toBeHidden().catch(() => {});

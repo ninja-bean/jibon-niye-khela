@@ -1,17 +1,19 @@
-import {
-  HINDU_FEMALE_NAMES,
-  HINDU_MALE_NAMES,
-  HINDU_SURNAMES,
-  MUSLIM_FEMALE_NAMES,
-  MUSLIM_MALE_NAMES,
-  MUSLIM_SURNAMES,
-} from '@/content/names';
+import { religionNamePools } from '@/content/names';
 import { RNG } from './rng';
 import { defaultFinance } from './finance';
 import { clamp } from './stats';
+import { ALL_RELIGION_FLAGS, religionCopyFor, religionFlagFor } from './religionCopy';
 import type { AvatarAppearance, Character, CreateCharacterResult, CustomCharacterOptions, Gender, Religion } from './types';
 
 const DEFAULT_APPEARANCE: AvatarAppearance = { hair: 'cocoa', outfit: 'sunshine' };
+
+function rollReligion(rng: RNG): Religion {
+  const roll = rng.next();
+  if (roll < 0.8) return 'islam';
+  if (roll < 0.92) return 'hinduism';
+  if (roll < 0.96) return 'christianity';
+  return 'buddhism';
+}
 
 export function generateId(rng: RNG): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -46,24 +48,13 @@ function parentGivenName(pool: readonly string[], characterName: string, rng: RN
 export function createCharacter(seed: number, options?: CustomCharacterOptions): CreateCharacterResult {
   const rng = new RNG(seed);
   const gender = options?.gender ?? rollGender(rng);
-  const religion: Religion = options?.religion ?? (rng.chance(0.85) ? 'islam' : 'hinduism');
+  const religion: Religion = options?.religion ?? rollReligion(rng);
 
-  let name: string;
-  let surname: string;
-  let motherName: string;
-  let fatherName: string;
-
-  if (religion === 'islam') {
-    name = options?.name ?? (gender === 'male' ? rng.pick(MUSLIM_MALE_NAMES) : rng.pick(MUSLIM_FEMALE_NAMES));
-    surname = options?.surname ?? rng.pick(MUSLIM_SURNAMES);
-    motherName = `${parentGivenName(MUSLIM_FEMALE_NAMES, name, rng)} ${surname}`;
-    fatherName = `${parentGivenName(MUSLIM_MALE_NAMES, name, rng)} ${surname}`;
-  } else {
-    name = options?.name ?? (gender === 'male' ? rng.pick(HINDU_MALE_NAMES) : rng.pick(HINDU_FEMALE_NAMES));
-    surname = options?.surname ?? rng.pick(HINDU_SURNAMES);
-    motherName = `${parentGivenName(HINDU_FEMALE_NAMES, name, rng)} ${surname}`;
-    fatherName = `${parentGivenName(HINDU_MALE_NAMES, name, rng)} ${surname}`;
-  }
+  const pools = religionNamePools(religion);
+  const name: string = options?.name ?? (gender === 'male' ? rng.pick(pools.male) : rng.pick(pools.female));
+  const surname: string = options?.surname ?? rng.pick(pools.surnames);
+  const motherName: string = `${parentGivenName(pools.female, name, rng)} ${surname}`;
+  const fatherName: string = `${parentGivenName(pools.male, name, rng)} ${surname}`;
 
   const motherLooks = rng.rangeInt(45, 90);
   const fatherLooks = rng.rangeInt(45, 90);
@@ -76,9 +67,8 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
     looks: clamp(Math.round((motherLooks + fatherLooks) / 2) + rng.rangeInt(-10, 10)),
   };
 
-  const birthBlessing = religion === 'islam'
-    ? 'পাড়ার মুরব্বিরা কইলো—"মাশাল্লাহ, এক্কেরে চাঁদের টুকরা, তয় চিল্লাচিল্লি দেখলে মনে হয় আস্ত সাইরেন!"'
-    : 'পাড়ার মুরব্বিরা উলুধ্বনি দিয়া কইলো—"ভগবানের কী লীলা, ফুটফুটে একখান পরীর লাহান বাচ্চা, তয় চিল্লাচিল্লিতে পুরা বাড়ি কাঁপাইতাছে!"';
+  const faithCopy = religionCopyFor(religion);
+  const birthBlessing = faithCopy.birthBlessing;
 
   const birthText = `${birthYear} সালে পুরান ঢাকায় ${name} ${surname} নামে তোমার জন্ম হইলো! ${birthBlessing}`;
 
@@ -95,7 +85,7 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
     age: 0,
     alive: true,
     traits: [],
-    flags: [religion === 'islam' ? 'religion_muslim' : 'religion_hindu'],
+    flags: [faithCopy.religionFlag],
     reputation: { fame: 35, karma: 55 },
     aiCallsUsed: 0,
     activityBudgetUsed: 0,
@@ -105,6 +95,7 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
       gpa: 0,
       major: '',
       graduated: false,
+      completedStages: [],
     },
     career: { jobId: null, performance: 50, yearsAtJob: 0, tier: 0 },
     assets: [],
@@ -153,6 +144,7 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
       },
     ],
     recentEventHistory: [],
+    recentEventIds: [],
   };
 
   // Apply custom life overrides if requested
@@ -163,8 +155,9 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
     if (options.gender) character.gender = options.gender;
     if (options.religion) {
       character.religion = options.religion;
-      character.flags = character.flags.filter((f) => f !== 'religion_muslim' && f !== 'religion_hindu');
-      character.flags.push(options.religion === 'islam' ? 'religion_muslim' : 'religion_hindu');
+      const religionFlagSet = new Set<string>(ALL_RELIGION_FLAGS);
+      character.flags = character.flags.filter((f) => !religionFlagSet.has(f));
+      character.flags.push(religionFlagFor(options.religion));
     }
     if (options.name) character.name = options.name;
     if (options.surname) {
@@ -179,10 +172,7 @@ export function createCharacter(seed: number, options?: CustomCharacterOptions):
 
     character.history[0] = {
       age: 0,
-      text: `${character.birthYear} সালে পুরান ঢাকায় ${character.name} ${character.surname} নামে তোমার জন্ম হইলো! ${character.religion === 'islam'
-          ? 'পাড়ার মুরব্বিরা কইলো—"মাশাল্লাহ, এক্কেরে চাঁদের টুকরা, তয় চিল্লাচিল্লি দেখলে মনে হয় আস্ত সাইরেন!"'
-          : 'পাড়ার মুরব্বিরা উলুধ্বনি দিয়া কইলো—"ভগবানের কী লীলা, ফুটফুটে একখান পরীর লাহান বাচ্চা, তয় চিল্লাচিল্লিতে পুরা বাড়ি কাঁপাইতাছে!"'
-        }`,
+      text: `${character.birthYear} সালে পুরান ঢাকায় ${character.name} ${character.surname} নামে তোমার জন্ম হইলো! ${religionCopyFor(character.religion).birthBlessing}`,
       tone: 'funny',
     };
 

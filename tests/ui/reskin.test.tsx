@@ -48,18 +48,19 @@ describe('Modern Martial reskin — stat keys and display labels', () => {
     // The header still carries the Gate 1 summary contract.
     expect(container.querySelector('[data-testid="character-summary"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="money"]')).toBeTruthy();
-    expect(container.textContent).toMatch(/(\d+) বছর বয়স/);
+    expect(container.textContent).toMatch(/([০-৯]+) বছর (?:বয়স|বয়স)/);
   });
 
   test('money formats with commas and no symbol, and rank derives deterministically', () => {
-    expect(formatMoney(1234567)).toBe('1,234,567');
-    expect(formatMoney(-50)).toBe('-50');
+    expect(formatMoney(1234567)).toBe('১২,৩৪,৫৬৭');
+    expect(formatMoney(-50)).toBe('-৫০');
 
     const base = () => createCharacter(3).character;
 
     expect(rankForLife({ ...base(), age: 3 })).toBe('কোলের ছাওয়াল');
-    expect(rankForLife({ ...base(), age: 15 })).toBe('চালাক চতুর ছোকরা');
-    expect(rankForLife({ ...base(), age: 21 })).toBe('ড্যাশিং স্বাধীন জোয়ান');
+    expect(rankForLife({ ...base(), gender: 'male', age: 15 })).toBe('চালাক চতুর কিশোর');
+    expect(rankForLife({ ...base(), gender: 'female', age: 15 })).toBe('চালাক চতুর কিশোরী');
+    expect(rankForLife({ ...base(), age: 21 })).toBe('ড্যাশিং স্বাধীন ব্যক্তি');
     expect(
       rankForLife({
         ...base(),
@@ -67,9 +68,14 @@ describe('Modern Martial reskin — stat keys and display labels', () => {
         career: { jobId: 'soldier', performance: 80, yearsAtJob: 4 },
       }),
     ).toBe('পোড়খাওয়া ঘাঘু কারবারি');
-    expect(rankForLife({ ...base(), age: 40, reputation: { fame: 85, karma: 30 } })).toBe('মহল্লার ডন ও খলিফা');
-    expect(rankForLife({ ...base(), alive: false, age: 75, reputation: { fame: 95, karma: 30 } })).toBe(
-      'মরহুম / ওপারে পাড়ি দেওয়া আত্মা',
+    expect(rankForLife({ ...base(), religion: 'islam', age: 40, reputation: { fame: 85, karma: 30 } })).toBe('মহল্লার ডন ও খলিফা');
+    expect(rankForLife({ ...base(), religion: 'islam', alive: false, age: 75, reputation: { fame: 95, karma: 30 } })).toBe(
+      'মরহুম / পরলোকগত',
     );
+    expect(rankForLife({ ...base(), religion: 'hinduism', alive: false, age: 75 })).toBe(
+      'স্বর্গীয় / পরলোকগত',
+    );
+    expect(rankForLife({ ...base(), religion: 'christianity', alive: false, age: 75 })).toBe('পরলোকগত');
+    expect(rankForLife({ ...base(), religion: 'buddhism', alive: false, age: 75 })).toBe('পরলোকগত');
   });
 });

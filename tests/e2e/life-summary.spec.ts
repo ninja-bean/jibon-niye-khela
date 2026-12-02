@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { startNewLife } from './helpers';
 
@@ -86,7 +85,7 @@ test.describe('life summary (M5 #3)', () => {
 
     // Story: cause of death and the timeline with our years in order.
     const summary = page.getByTestId('life-summary');
-    await expect(summary).toContainText('মোট 130 বছর');
+    await expect(summary).toContainText('মোট ১৩০ বছর');
     await expect(summary).toContainText('মৃত্যুর কারণ');
 
     const timeline = page.getByTestId('life-timeline');
@@ -96,31 +95,37 @@ test.describe('life summary (M5 #3)', () => {
     const entries = timeline.locator('li');
     expect(await entries.count()).toBeGreaterThanOrEqual(4);
 
-    // Stat-over-lifetime chart: all four metrics plot inside the SVG.
-    await expect(page.getByTestId('life-chart-section')).toBeVisible();
-    const chart = page.getByTestId('life-chart');
-    await expect(chart.locator('svg')).toBeVisible();
-    for (const metric of ['health', 'happiness', 'smarts', 'looks'] as const) {
-      await expect(page.getByTestId(`life-chart-line-${metric}`)).toHaveAttribute('points', /\d/);
-      await expect(page.getByTestId(`life-chart-line-${metric}`)).toHaveAttribute('points', /\d,\d/);
+    // Unified Toy-Block collectible share card with 4 stat bars (no legacy chart graph).
+    const previewCard = page.getByTestId('share-preview-card');
+    await expect(previewCard).toBeVisible();
+    await expect(page.getByTestId('life-chart-section')).toHaveCount(0);
+    for (const label of ['স্বাস্থ্য', 'সুখ', 'বুদ্ধি', 'চেহারা'] as const) {
+      await expect(previewCard.getByText(label, { exact: true })).toBeVisible();
     }
 
     // Ribbons: this life earned several; the chips render with their names.
     const ribbons = page.getByTestId('life-ribbons');
-await expect(ribbons).toContainText('দীর্ঘায়ু বাবাজি');
+await expect(ribbons).toContainText('দীর্ঘায়ু মুরব্বি');
 await expect(ribbons).toContainText('টুপি-গাউন পরা পণ্ডিত');
 await expect(ribbons).toContainText('ট্যাকা-পাগলা ধনকুবের');
 await expect(ribbons).toContainText('মহল্লার চেনা-জানা নাম');
 await expect(ribbons).toContainText('ঘুরে দাঁড়ানোর গল্প');
 
-    // Export: a real canvas PNG downloads with a valid signature and size.
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByTestId('export-summary-image').click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^[^-]+-[^-]+-life\.png$/);
-    const filePath = await download.path();
-    const buffer = readFileSync(filePath!);
-    expect(buffer.length).toBeGreaterThan(20_000);
-    expect([...buffer.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    // Viral collector share suite replaces PNG file downloads.
+    await expect(page.getByTestId('export-summary-image')).toHaveCount(0);
+    await expect(page.getByTestId('share-preview-card')).toBeVisible();
+    await expect(page.getByTestId('share-social-native')).toBeVisible();
+    await expect(page.getByTestId('share-facebook')).toBeVisible();
+    await expect(page.getByTestId('share-whatsapp')).toBeVisible();
+    await expect(page.getByTestId('copy-share-image')).toBeVisible();
+    await expect(page.getByTestId('download-share-image')).toBeVisible();
+
+    await page.getByTestId('share-format-story').click();
+    await expect(page.getByTestId('share-format-story')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('share-format-feed').click();
+    await expect(page.getByTestId('share-format-feed')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('copy-share-image').click();
+    await expect(page.getByTestId('share-note')).toBeVisible();
   });
 });

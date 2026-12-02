@@ -12,6 +12,7 @@ export const EDUCATION_FLAGS = [
   'education_elementary',
   'education_middle',
   'education_high',
+  'education_hsc',
   'education_university',
   'education_graduate',
   'education_vocational',
@@ -40,9 +41,17 @@ export const CAREER_FLAGS = [
   'job_sports',
   'job_business',
   'job_academic',
+  'job_civil',
   'perf_high',
   'perf_low',
   'retired',
+] as const;
+
+export const RELIGION_FLAGS = [
+  'religion_muslim',
+  'religion_hindu',
+  'religion_christian',
+  'religion_buddhist',
 ] as const;
 
 export const RELATIONSHIP_FLAGS = [
@@ -93,6 +102,7 @@ export const ACTIVITY_FLAGS = [
 export const ALL_CONTENT_FLAGS: readonly string[] = [
   ...EDUCATION_FLAGS,
   ...CAREER_FLAGS,
+  ...RELIGION_FLAGS,
   ...RELATIONSHIP_FLAGS,
   ...ASSET_FLAGS,
   ...CRIME_FLAGS,
@@ -102,4 +112,6 @@ export const ALL_CONTENT_FLAGS: readonly string[] = [
   'unemployed',
   'pet_plea',
   'parttime_accept',
+  'ambition_fulfilled',
+  'will_written',
 ];

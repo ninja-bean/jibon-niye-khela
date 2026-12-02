@@ -88,4 +88,24 @@ describe('Part E — real Dhaka university catalog', () => {
     expect(character.education.major).toBe('stem'); // বুয়েট only teaches engineering
     expect(eligibleSubjects(character)).toContain('stem');
   });
+
+  it('allows enrolling in free govt universities even when cash balance is negative (in debt)', () => {
+    const { character } = createCharacter(21);
+    character.age = 19;
+    character.stats.smarts = 100;
+    character.money = -89_520;
+    const out = enrollAtUniversity(character, new RNG(41007), 'u_buet', 'stem');
+
+    expect(out.accepted).toBe(true);
+    expect(character.education.university?.id).toBe('u_buet');
+    expect(character.education.enrolled).toBe(true);
+    expect(character.money).toBe(-89_520);
+
+    // Paid private universities still require positive tuition funds
+    const { character: poorPrivate } = createCharacter(21);
+    poorPrivate.age = 19;
+    poorPrivate.stats.smarts = 100;
+    poorPrivate.money = -500;
+    expect(enrollAtUniversity(poorPrivate, new RNG(41008), 'u_northsouth', 'stem').accepted).toBe(false);
+  });
 });

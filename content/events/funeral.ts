@@ -8,19 +8,91 @@
  * author-approved draft; review before shipping (init.md §2.3).
  */
 
-import type { LifeEventDef } from '@/lib/engine/types';
+import type { LifeEventDef, Religion } from '@/lib/engine/types';
 
 export interface FallenRelative {
   /** Full name of the deceased. */
   name: string;
-  /** Bangla household label, e.g. "আম্মা", "বউ (স্ত্রী)", "মেয়ে". */
+  /** Bangla household label, e.g. "আম্মা", "মা", "বউ (স্ত্রী)", "মেয়ে". */
   roleLabel: string;
-  /** Character's own religion drives the rite (Muslim vs Hindu). */
-  religion: 'islam' | 'hinduism';
+  /** Character's own religion drives the rite across all 4 Bangladeshi faiths. */
+  religion: Religion;
 }
 
 export function buildFuneralEvent(fallen: FallenRelative): LifeEventDef {
   const { name, roleLabel, religion } = fallen;
+
+  if (religion === 'christianity') {
+    return {
+      id: `funeral_christian_${name}`,
+      text: `${roleLabel} ${name} চিরনিদ্রায় শায়িত হইয়াছেন। গির্জায় প্রার্থনা ও সমাধির আয়োজনের সিদ্ধান্ত নিতে হইলো।`,
+      minAge: 0,
+      maxAge: 130,
+      weight: 100,
+      tone: 'neutral',
+      category: 'adult',
+      tags: ['family', 'death', 'rite'],
+      choices: [
+        {
+          id: 'funeral_christian_budget',
+          text: 'সাধারণ সমাধি — ওয়ারী খ্রিস্টান কবরস্থানে প্রার্থনা ও সমাধিস্থ করো',
+          effects: { money: -15, karma: 6, happiness: -10 },
+          outcomeText: `ওয়ারী খ্রিস্টান কবরস্থানে ফাদারের সংক্ষিপ্ত প্রার্থনা শেষে ${roleLabel} ${name}-কে সমাধিস্থ করা হইলো। মোমবাতি জ্বালাইয়া নীরবে বিদায় জানাইলা।`,
+          tone: 'neutral',
+        },
+        {
+          id: 'funeral_christian_standard',
+          text: 'মাঝারি আয়োজন — তেজগাঁও গির্জায় বিশেষ প্রার্থনা ও কবরস্থানে সমাধি',
+          effects: { money: -40, karma: 10, happiness: -6 },
+          outcomeText: `তেজগাঁও গির্জায় শোক-প্রার্থনা ও স্তোত্রপাঠের পর ফুলেল শ্রদ্ধায় ${roleLabel} ${name}-কে সমাধিস্থ করা হইলো। পরিবার ও প্রতিবেশীরা একসাথে প্রার্থনা করলো।`,
+          tone: 'neutral',
+        },
+        {
+          id: 'funeral_christian_premium',
+          text: 'স্মরণীয় আয়োজন — গির্জায় স্মরণসভা, সমাধিস্থান ও অনাথ আশ্রমে দান',
+          effects: { money: -80, karma: 16, happiness: -3 },
+          outcomeText: `তেজগাঁও গির্জায় পূর্ণাঙ্গ স্মরণসভা, বাঁধানো সমাধি ও অনাথ আশ্রমে আহার বিতরণের ব্যবস্থা করলা। ${roleLabel} ${name}-র বিদেহী আত্মার শান্তি কামনায় সকলে মিলিয়া প্রার্থনা করলো।`,
+          tone: 'neutral',
+        },
+      ],
+    };
+  }
+
+  if (religion === 'buddhism') {
+    return {
+      id: `funeral_buddhist_${name}`,
+      text: `${roleLabel} ${name} অনিত্য সংসার ত্যাগ করিয়া পরলোকগমন করিলেন। বৌদ্ধ রীতিতে অন্ত্যেষ্টিক্রিয়া ও পুণ্যদানের ব্যবস্থা নিতে হইলো।`,
+      minAge: 0,
+      maxAge: 130,
+      weight: 100,
+      tone: 'neutral',
+      category: 'adult',
+      tags: ['family', 'death', 'rite'],
+      choices: [
+        {
+          id: 'funeral_buddhist_budget',
+          text: 'সাধারণ অন্ত্যেষ্টিক্রিয়া — বৌদ্ধ রীতিতে দাহ/সমাধি ও পঞ্চশীল প্রার্থনা',
+          effects: { money: -15, karma: 6, happiness: -10 },
+          outcomeText: `বৌদ্ধ ভান্তের পঞ্চশীল ও করুণামৈত্রী পাঠের মধ্য দিয়া ${roleLabel} ${name}-র অন্ত্যেষ্টিক্রিয়া সম্পন্ন হইলো। শান্তভাবে প্রদীপ জ্বালাইয়া পুণ্য উৎসর্গ করলা।`,
+          tone: 'neutral',
+        },
+        {
+          id: 'funeral_buddhist_standard',
+          text: 'মাঝারি আয়োজন — ধর্মরাজিক বৌদ্ধ বিহারে অষ্টপরিষ্কার দান ও স্মরণসভা',
+          effects: { money: -40, karma: 10, happiness: -6 },
+          outcomeText: `ধর্মরাজিক বৌদ্ধ বিহারে ভিক্ষুসংঘের উদ্দেশ্যে পিণ্ডদান ও শোক-প্রার্থনার মাধ্যমে ${roleLabel} ${name}-র পরলোকগত আত্মার সদগতি কামনা করা হইলো।`,
+          tone: 'neutral',
+        },
+        {
+          id: 'funeral_buddhist_premium',
+          text: 'মহাপুণ্য অনুষ্ঠান — পূর্ণাঙ্গ সঙ্ঘদান, সপ্তদিন পর পুণ্যানুমোদন ও দুঃস্থদের সেবা',
+          effects: { money: -80, karma: 16, happiness: -3 },
+          outcomeText: `ভিক্ষুসংঘকে সঙ্ঘদান, বিহারে প্রদীপ প্রজ্বলন ও দুঃস্থদের মাঝে অন্নদানের মাধ্যমে ${roleLabel} ${name}-র নামে বিপুল পুণ্যরাশি উৎসর্গ করা হইলো।`,
+          tone: 'neutral',
+        },
+      ],
+    };
+  }
 
   if (religion === 'hinduism') {
     return {

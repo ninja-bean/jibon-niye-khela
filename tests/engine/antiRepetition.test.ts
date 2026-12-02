@@ -6,12 +6,12 @@ import { renderTemplate, hasTemplate } from '@/lib/engine/events/template';
 import { RNG } from '@/lib/engine/rng';
 import { getFallbackEvent } from '@/lib/ai/fallbackBank';
 
-describe('Anti-Repetition Engine (Gate 9 / Additional_plus_improved_plan.md)', () => {
-  it('EVENT_COOLDOWN_YEARS is configured to 15 years', () => {
-    expect(EVENT_COOLDOWN_YEARS).toBe(15);
+describe('Anti-Repetition Engine (Gate 9 / Phase 2 30-year cooldown)', () => {
+  it('EVENT_COOLDOWN_YEARS is configured to 30 years', () => {
+    expect(EVENT_COOLDOWN_YEARS).toBe(30);
   });
 
-  it('no non-universal event fires twice within a 15-year window across 10 simulated lives', () => {
+  it('no non-universal event fires twice within a 30-year window across 10 simulated lives', () => {
     for (let lifeSeed = 1001; lifeSeed <= 1010; lifeSeed++) {
       const { character } = createCharacter(lifeSeed);
       const rng = new RNG(lifeSeed);
@@ -22,15 +22,15 @@ describe('Anti-Repetition Engine (Gate 9 / Additional_plus_improved_plan.md)', (
         const drawn = drawYearlyEventsFrom(EVENT_REGISTRY, character, rng);
 
         for (const ev of drawn) {
-          // Check if this event was seen in the last 15 years
+          // Check if this event was seen in the last 30 years
           if (ev.category !== 'universal') {
             const pastAges = historyByEventId.get(ev.id) ?? [];
             for (const pastAge of pastAges) {
               const diff = age - pastAge;
               expect(
                 diff,
-                `Event ${ev.id} repeated at age ${age} after being seen at age ${pastAge} (diff ${diff} < 15)`
-              ).toBeGreaterThanOrEqual(15);
+                `Event ${ev.id} repeated at age ${age} after being seen at age ${pastAge} (diff ${diff} < 30)`
+              ).toBeGreaterThanOrEqual(30);
             }
           }
 
@@ -43,7 +43,7 @@ describe('Anti-Repetition Engine (Gate 9 / Additional_plus_improved_plan.md)', (
     }
   });
 
-  it('event eligibility respects recentEventHistory records', () => {
+  it('event eligibility respects recentEventHistory records on 30-year cooldown', () => {
     const { character } = createCharacter(42);
     character.age = 25;
     character.recentEventHistory = [{ id: 'ya_freelance_gig', age: 20 }];
@@ -51,11 +51,16 @@ describe('Anti-Repetition Engine (Gate 9 / Additional_plus_improved_plan.md)', (
     const eligible = getEligibleEventsFrom(EVENT_REGISTRY, character);
     expect(eligible.some((e) => e.id === 'ya_freelance_gig')).toBe(false);
 
-    // After aging past 15 years (age 20 + 15 = 35)
-    character.age = 36;
+    // Within 30 years (age 20 + 20 = 40 < 30 gap) -> still ineligible
+    character.age = 40;
+    const eligibleMid = getEligibleEventsFrom(EVENT_REGISTRY, character);
+    expect(eligibleMid.some((e) => e.id === 'ya_freelance_gig')).toBe(false);
+
+    // After aging past 30 years (age 20 + 31 = 51)
+    character.age = 51;
     const eligibleLater = getEligibleEventsFrom(EVENT_REGISTRY, character);
     const eventDef = EVENT_REGISTRY.find((e) => e.id === 'ya_freelance_gig');
-    if (eventDef && eventDef.maxAge >= 36) {
+    if (eventDef && !eventDef.oncePerLife && eventDef.maxAge >= 51) {
       expect(eligibleLater.some((e) => e.id === 'ya_freelance_gig')).toBe(true);
     }
   });

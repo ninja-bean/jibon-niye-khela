@@ -1,11 +1,27 @@
 export type Gender = 'male' | 'female';
 
-export type AvatarHair = 'cocoa' | 'midnight' | 'chestnut' | 'silver';
-export type AvatarOutfit = 'sunshine' | 'mint' | 'lavender' | 'coral';
+export type AvatarHair = 'cocoa' | 'midnight' | 'chestnut' | 'silver' | 'burgundy' | 'blonde';
+export type AvatarOutfit = 'sunshine' | 'mint' | 'lavender' | 'coral' | 'cobalt' | 'crimson';
+export type AvatarHairStyleId =
+  | 'short'
+  | 'spiky'
+  | 'parted'
+  | 'curly'
+  | 'bald'
+  | 'long'
+  | 'bob'
+  | 'bun'
+  | 'braid'
+  | 'hijab';
+export type AvatarOutfitStyleId = 'casual' | 'school' | 'office' | 'deshi';
+export type AvatarExtraId = 'none' | 'glasses' | 'cap' | 'tip' | 'beard';
 
 export interface AvatarAppearance {
   hair: AvatarHair;
   outfit: AvatarOutfit;
+  hairStyle?: AvatarHairStyleId;
+  outfitStyle?: AvatarOutfitStyleId;
+  extra?: AvatarExtraId;
 }
 
 export type Tone = 'good' | 'bad' | 'neutral' | 'funny';
@@ -56,6 +72,7 @@ export type Relation =
   | 'dating'
   | 'ex'
   | 'classmate'
+  | 'former_classmate'
   | 'coworker';
 
 /**
@@ -96,6 +113,8 @@ export interface Relationship {
   lastMakePeaceAge?: number;
   /** Count of secret extramarital/infra-partnership affairs this NPC has had (F). */
   affairCount?: number;
+  /** Marked when a romance was initiated while the player already had a living spouse. */
+  isAffair?: boolean;
   /** Character age at which this partner conceived — the birth is due the
    *  following year and surfaces as a baby-naming moment (J). */
   pregnantSinceAge?: number;
@@ -107,15 +126,18 @@ export type EducationStage =
   | 'elementary'
   | 'middle'
   | 'high'
+  | 'hsc'
   | 'undergraduate'
   | 'graduate'
   | 'vocational'
   | 'dropped';
 
+export type SscGroup = 'science' | 'commerce' | 'arts';
+
 export interface EducationSchool {
   id: string;
   name: string;
-  stage: 'elementary' | 'middle' | 'high';
+  stage: 'elementary' | 'middle' | 'high' | 'hsc';
   prestige: 1 | 2 | 3;
 }
 
@@ -138,6 +160,10 @@ export interface EducationState {
   school?: EducationSchool;
   /** The university/college currently attended (E — Part E picker, defaulted on enroll). */
   university?: EducationUniversity;
+  /** SSC department chosen at Age 15 (gates future college/university tracks). */
+  sscGroup?: SscGroup;
+  /** Completed education stages — prevents ungraduated students from qualifying for degree jobs. */
+  completedStages?: EducationStage[];
 }
 
 export interface CareerState {
@@ -196,13 +222,20 @@ export interface StatsHistoryPoint {
   looks: number;
 }
 
+export interface EventLogDelta {
+  labelBn: string;
+  value: string;
+  tone: 'good' | 'bad' | 'neutral';
+}
+
 export interface LifeEventLogEntry {
   age: number;
   text: string;
   tone: Tone;
+  deltas?: EventLogDelta[];
 }
 
-export type Religion = 'islam' | 'hinduism';
+export type Religion = 'islam' | 'hinduism' | 'christianity' | 'buddhism';
 
 export type RelationshipAction =
   | 'spend_time'
@@ -223,7 +256,45 @@ export type RelationshipAction =
   | 'make_peace';
 
 /** Ceremony choice offered when a partner accepts the wedding proposal. */
-export type WeddingStyle = 'kazi_office' | 'community_center';
+export type WeddingStyle =
+  | 'simple_court'
+  | 'family_ceremony'
+  | 'grand_hall'
+  | 'kazi_office'
+  | 'community_center';
+
+export type AmbitionId =
+  | 'kotipoti_businessman'
+  | 'bcs_cadre'
+  | 'famous_doctor'
+  | 'superstar'
+  | 'happy_family'
+  | 'underworld_don';
+
+export interface AmbitionState {
+  id: AmbitionId;
+  chosenAge: number;
+  achieved: boolean;
+  achievedAge?: number;
+}
+
+export type LifecycleMilestoneId =
+  | 'age_6_primary'
+  | 'age_15_ssc_group'
+  | 'age_17_hsc_college'
+  | 'age_19_crossroads'
+  | 'uni_graduation'
+  | 'age_60_retirement';
+
+export interface MilestoneModal {
+  id: LifecycleMilestoneId;
+  title: string;
+  subtitle: string;
+  badge?: string;
+  major?: string;
+  gpaDisplay?: string;
+  highlights?: string[];
+}
 
 export interface Character {
   id: string;
@@ -251,14 +322,20 @@ export interface Character {
   criminalRecord: CrimeEntry[];
   history: LifeEventLogEntry[];
   statHistory: StatsHistoryPoint[];
-  /** Recent event ids and the age they fired, used for the 15-age anti-repetition cooldown. */
+  /** Recent event ids and the age they fired, used for the 30-age anti-repetition cooldown. */
   recentEventHistory?: Array<{ id: string; age: number }>;
+  /** Deduplicated list of event IDs seen during this life, persisted as JSON for oncePerLife checks. */
+  recentEventIds?: string[];
   /** Count of live Gemini AI calls used during this life (capped at 8 per life). */
   aiCallsUsed?: number;
   /** ActiveMenu actions spent this calendar year (cap = ACTIVITY_BUDGET_PER_YEAR). */
   activityBudgetUsed?: number;
   /** Multi-romance tracking (F): age the player first juggled 2+ active romances. */
   illicit?: { sinceAge?: number };
+  /** Chosen life ambition ("জীবনের স্বপ্ন") tracked in RightRail & end-of-life Ribbon. */
+  ambition?: AmbitionState;
+  /** Lifecycle milestone modals already presented in this life (dedupes across saves). */
+  completedMilestones?: LifecycleMilestoneId[];
 }
 
 export type WealthTier = 'poor' | 'middle' | 'wealthy';
@@ -273,6 +350,29 @@ export interface CustomCharacterOptions {
   startingTraits?: string[];
   appearance?: Partial<AvatarAppearance>;
 }
+
+export type CareerAction =
+  | { type: 'fire'; reasonBn: string }
+  | { type: 'promote' }
+  | { type: 'demote' }
+  | { type: 'retire' }
+  | { type: 'assign'; jobId: string };
+
+export type EducationAction =
+  | { type: 'expel'; reasonBn: string }
+  | { type: 'gpaDelta'; delta: number };
+
+export type LegalAction =
+  | { type: 'jail'; years: number; offenseBn: string }
+  | { type: 'fine'; amount: number };
+
+export type HealthAction =
+  | { type: 'hospitalize'; cost: number; conditionBn: string };
+
+export type FamilyAction =
+  | { type: 'divorce' }
+  | { type: 'adoptChild' }
+  | { type: 'killRelation'; role: Relation; causeBn: string };
 
 export interface StatEffects {
   health?: number;
@@ -292,6 +392,12 @@ export interface StatEffects {
   addAsset?: { kind: AssetKind; value?: number; name?: string };
   /** Dispose of an owned asset of the given kind (sale, crash, repossession). */
   removeAsset?: AssetKind;
+  /** Binding life-state transitions executed on choice resolution. */
+  careerAction?: CareerAction;
+  educationAction?: EducationAction;
+  legalAction?: LegalAction;
+  healthAction?: HealthAction;
+  familyAction?: FamilyAction;
 }
 
 export interface EventChoice {
@@ -326,7 +432,7 @@ export interface LifeEventDef {
   relationshipState?: RelationshipState[];
   /** Relationship states that make this event ineligible. */
   antiRelationshipState?: RelationshipState[];
-  /** Fires at most once per life, regardless of the 15-age anti-repetition cooldown. */
+  /** Fires at most once per life, regardless of the 30-age anti-repetition cooldown. */
   oncePerLife?: boolean;
   /** Optional live condition evaluated against the character at draw time (e.g. child school age). */
   predicate?: (character: Character) => boolean;

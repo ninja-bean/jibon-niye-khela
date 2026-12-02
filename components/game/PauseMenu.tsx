@@ -1,6 +1,6 @@
 'use client';
 
-import { Play, Sliders, Download, LogOut, Pause, Keyboard } from 'lucide-react';
+import { Download, Keyboard, LogOut, Pause, Play, Sliders } from 'lucide-react';
 import { ModalOverlay } from '@/components/ui/ModalOverlay';
 
 interface PauseMenuProps {
@@ -13,7 +13,7 @@ interface PauseMenuProps {
 }
 
 const row =
-  'group flex w-full items-center justify-between rounded-xl border border-border bg-surface-raised/60 hover:bg-surface-raised px-4 py-3 text-sm font-medium text-text transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+  'brick-btn flex w-full items-center justify-between bg-brick-surface px-4 py-3 text-sm font-extrabold text-text hover:bg-brick-muted cursor-pointer';
 
 export function PauseMenu({
   open,
@@ -30,7 +30,7 @@ export function PauseMenu({
       id="pause"
       title="খেলা থামাইয়া রাখা হইছে"
       subtitle="হিসাব-নিকাশ আর বয়স বাড়া, সব কিছুই থেমে আছে।"
-      icon={<Pause className="size-6" />}
+      icon={<Pause className="size-5" />}
       maxWidth="max-w-sm"
       scrollable={false}
       dataTestId="pause-menu"
@@ -40,13 +40,13 @@ export function PauseMenu({
           type="button"
           onClick={onResume}
           data-testid="pause-resume"
-          className="flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-on-primary shadow-md transition-all hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="brick-btn-lg flex w-full items-center justify-between bg-brick-green px-4 py-3 text-sm font-black text-ink cursor-pointer"
         >
           <div className="flex items-center gap-3">
             <Play className="size-4 fill-current" />
             <span>চালাইয়া যাও</span>
           </div>
-          <span className="rounded bg-surface-overlay px-1.5 py-0.5 text-[10px] font-mono text-on-primary/80">
+          <span className="brick-badge bg-brick-surface px-2 py-0.5 text-xs font-black text-text">
             Esc
           </span>
         </button>
@@ -63,7 +63,7 @@ export function PauseMenu({
             <Keyboard className="size-4 text-text-muted" />
             <span>কিবোর্ড শর্টকাট</span>
           </div>
-          <span className="rounded bg-surface-raised px-1.5 py-0.5 text-[10px] font-mono text-text-muted">
+          <span className="brick-badge bg-brick-muted px-2 py-0.5 text-xs font-black text-text">
             ?
           </span>
         </button>
@@ -75,16 +75,16 @@ export function PauseMenu({
           </div>
         </button>
 
-        <div className="my-1 border-t border-border" />
+        <div className="my-1 border-t-2 border-brick-border" />
 
         <button
           type="button"
           onClick={onQuitToLanding}
           data-testid="pause-quit"
-          className="flex w-full items-center justify-between rounded-xl border border-danger-border bg-danger/10 hover:bg-danger/20 px-4 py-3 text-sm font-medium text-danger-text transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text"
+          className="brick-btn flex w-full items-center justify-between bg-danger px-4 py-3 text-sm font-extrabold text-on-danger cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <LogOut className="size-4 text-danger-text" />
+            <LogOut className="size-4" />
             <span>প্রথম পর্দায় ফিরে যাও</span>
           </div>
         </button>

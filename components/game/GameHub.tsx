@@ -10,10 +10,11 @@ import { lifeStageForAge } from '@/lib/engine/life';
 import { eligibleHeirs } from '@/lib/engine/legacy';
 import type { Character, LifeEventDef } from '@/lib/engine/types';
 import { hapticForSfx } from '@/lib/haptics';
+import { toBanglaDigits } from '@/lib/ui/bnFormat';
 import { useGameStore } from '@/lib/store/gameStore';
 import { motion as motionTokens } from '@/lib/theme';
 import { MomentSting } from '@/components/motion/MomentSting';
-import { ActiveMenu, type Tab } from './ActiveMenu';
+import { ActiveMenu, type AssetsSubTab, type Tab } from './ActiveMenu';
 import { ControlDeck } from './ControlDeck';
 import { HeirOffer } from './HeirOffer';
 import { LifeSummary } from './LifeSummary';
@@ -25,12 +26,16 @@ import { CustomLifeModal } from './CustomLifeModal';
 import { PauseMenu } from './PauseMenu';
 import { ShortcutsModal } from './ShortcutsModal';
 import { BabyNamingModal } from './BabyNamingModal';
+import { MilestoneModal } from './MilestoneModal';
+import { FamilyTreeModal } from './FamilyTreeModal';
 
 import { LeftSidebar } from './dashboard/LeftSidebar';
 import { RightRail } from './dashboard/RightRail';
 import { TimelineStream } from './dashboard/TimelineStream';
 import { EventCard } from './dashboard/EventCard';
-import { Sparkles, AlertCircle, Sliders, Settings, ThumbsDown, CircleCheck, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { ModalOverlay } from '@/components/ui/ModalOverlay';
+import { Sparkles, AlertCircle, Sliders, Settings, ThumbsDown, CircleCheck, X, RotateCcw, Upload, HeartPulse, AlertTriangle, GitBranch } from 'lucide-react';
 
 interface Snapshot {
   alive: boolean;
@@ -79,6 +84,7 @@ export function GameHub() {
   const character = useGameStore((s) => s.character);
   const familyTree = useGameStore((s) => s.familyTree);
   const pendingEvents = useGameStore((s) => s.pendingEvents);
+  const pendingMilestones = useGameStore((s) => s.pendingMilestones);
   const currentEventIndex = useGameStore((s) => s.currentEventIndex);
   const isHydrated = useGameStore((s) => s.isHydrated);
   const message = useGameStore((s) => s.message);
@@ -104,11 +110,15 @@ export function GameHub() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [actionsTab, setActionsTab] = useState<Tab>('school');
+  const [actionsSubTab, setActionsSubTab] = useState<AssetsSubTab>('market');
   const [profileOpen, setProfileOpen] = useState(false);
   const [relsOpen, setRelsOpen] = useState(false);
+  const [familyTreeOpen, setFamilyTreeOpen] = useState(false);
   const [customLifeOpen, setCustomLifeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mobileScrollRef = useRef<HTMLDivElement>(null);
   const prevSnapshot = useRef<Snapshot | null>(null);
   const deathPlayed = useRef(false);
   const layoutTier = useLayoutTier();
@@ -124,12 +134,13 @@ export function GameHub() {
 
   const popupText = rejection ?? message;
   const clearPopup = rejection ? clearRejection : clearMessage;
+  const [toastHovered, setToastHovered] = useState(false);
 
   useEffect(() => {
-    if (!popupText) return;
-    const autoDismiss = window.setTimeout(clearPopup, 30_000);
+    if (!popupText || toastHovered) return;
+    const autoDismiss = window.setTimeout(clearPopup, 4500);
     return () => window.clearTimeout(autoDismiss);
-  }, [popupText, clearPopup]);
+  }, [popupText, toastHovered, clearPopup]);
 
   function playCue(event: SfxEvent) {
     if (!soundManager.soundEnabled) return;
@@ -210,7 +221,7 @@ export function GameHub() {
   };
 
   const onChoose = (event: LifeEventDef, choiceId: string) => {
-    const applied = resolveCurrentChoice(choiceId);
+    const applied = resolveCurrentChoice(choiceId, event.id);
     if (!applied) return;
     if (!event.moment) playCue(toneCue[event.tone]);
   };
@@ -223,8 +234,9 @@ export function GameHub() {
     }
   }, [ageUpAsync]);
 
-  const openActions = (initialTab: Tab = 'school') => {
+  const openActions = (initialTab: Tab = 'school', initialAssetsSubTab: AssetsSubTab = 'market') => {
     setActionsTab(initialTab);
+    setActionsSubTab(initialAssetsSubTab);
     setActionsOpen(true);
   };
 
@@ -245,18 +257,34 @@ export function GameHub() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('start') === '1' && !character) {
       startFreshLife();
-      router.replace('/play');
+      window.history.replaceState(null, '', '/play');
     } else if (params.get('custom') === '1') {
       setTimeout(() => setCustomLifeOpen(true), 0);
-      router.replace('/play');
+      window.history.replaceState(null, '', '/play');
     }
-  }, [isHydrated, character, startFreshLife, router]);
+  }, [isHydrated, character, startFreshLife]);
 
   const noCharacter = !character;
   const dead = Boolean(character && !character.alive && pendingEvents.length === 0);
   const currentEvent = pendingEvents.length > 0 ? pendingEvents[currentEventIndex] : null;
   const heirs = dead && character ? eligibleHeirs(character, familyTree) : [];
-  const canAgeUp = Boolean(character && character.alive && pendingEvents.length === 0 && !isGeneratingEvent);
+
+  useEffect(() => {
+    if (!dead) return;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    const chronicleEl = document.getElementById('chronicle-scroll');
+    chronicleEl?.scrollTo({ top: 0, behavior: 'auto' });
+    mobileScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [dead]);
+  const canAgeUp = Boolean(
+    character &&
+      character.alive &&
+      pendingEvents.length === 0 &&
+      pendingMilestones.length === 0 &&
+      !isGeneratingEvent,
+  );
 
   // When any overlay is up, the dashboard panels behind it must stay fully
   // neutral + inactive: `inert` disables clicks, keyboard focus and :hover
@@ -266,9 +294,12 @@ export function GameHub() {
       actionsOpen ||
       profileOpen ||
       relsOpen ||
+      familyTreeOpen ||
       customLifeOpen ||
       shortcutsOpen ||
+      resetConfirmOpen ||
       isPaused ||
+      pendingMilestones.length > 0 ||
       Boolean(currentEvent),
   );
 
@@ -300,6 +331,11 @@ export function GameHub() {
       // - If pause menu is open (isPaused), resume game
       // - If in active game with nothing open, open pause menu
       if (e.key === 'Escape') {
+        if (resetConfirmOpen) {
+          e.preventDefault();
+          setResetConfirmOpen(false);
+          return;
+        }
         if (shortcutsOpen) {
           e.preventDefault();
           setShortcutsOpen(false);
@@ -330,10 +366,21 @@ export function GameHub() {
           setRelsOpen(false);
           return;
         }
+        if (familyTreeOpen) {
+          e.preventDefault();
+          setFamilyTreeOpen(false);
+          return;
+        }
 
         if (isPaused) {
           e.preventDefault();
           setPaused(false);
+          return;
+        }
+
+        // Guard against standalone/portal modals (MilestoneModal, BabyNamingModal,
+        // RelationshipModal) that handle Escape independently via ModalOverlay.
+        if (document.querySelector('[aria-modal="true"]')) {
           return;
         }
 
@@ -357,12 +404,14 @@ export function GameHub() {
           !isInteractiveFocused &&
           canAgeUp &&
           !isPaused &&
+          !resetConfirmOpen &&
           !shortcutsOpen &&
           !settingsOpen &&
           !customLifeOpen &&
           !actionsOpen &&
           !profileOpen &&
-          !relsOpen
+          !relsOpen &&
+          !familyTreeOpen
         ) {
           e.preventDefault();
           onAgeUp();
@@ -373,12 +422,14 @@ export function GameHub() {
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [
+    resetConfirmOpen,
     shortcutsOpen,
     settingsOpen,
     customLifeOpen,
     actionsOpen,
     profileOpen,
     relsOpen,
+    familyTreeOpen,
     isPaused,
     character,
     canAgeUp,
@@ -388,78 +439,82 @@ export function GameHub() {
 
   if (!isHydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-text-muted">
-        <div className="flex items-center gap-3">
-          <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-sm font-medium">দুনিয়া গুছানো হইতেছে…</p>
+      <div className="toy-baseplate flex min-h-screen items-center justify-center text-text">
+        <div className="brick-card flex items-center gap-3 px-5 py-3.5">
+          <div className="size-4 animate-spin rounded-full border-2 border-brick-border border-t-transparent" />
+          <p className="text-sm font-extrabold">দুনিয়া গুছানো হইতেছে…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-background text-text selection:bg-primary/20 selection:text-primary-text font-sans">
+    <div className="toy-baseplate relative min-h-screen w-full text-text selection:bg-brick-yellow selection:text-ink font-sans">
       <h1 className="sr-only">জীবন নিয়ে খেলা — এক লাইফ সিমুলেশন</h1>
 
-      {/* Ambient background glow accents for depth and specular reflection */}
       <div
         inert={anyOverlayOpen}
         aria-hidden={anyOverlayOpen || undefined}
         data-game-background="true"
-      >
-        <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-          <div className="absolute -top-40 left-1/4 size-[650px] rounded-full bg-primary/[0.04] blur-[140px]" />
-          <div className="absolute top-1/3 -right-20 size-[500px] rounded-full bg-secondary/[0.035] blur-[120px]" />
-          <div className="absolute -bottom-40 left-1/3 size-[650px] rounded-full bg-accent/[0.03] blur-[140px]" />
-        </div>
-      </div>
+      />
 
       <AnimatePresence>
         {(rejection || message) && (
           <motion.div
-            className="pointer-events-none fixed inset-0 z-[70] flex items-center justify-center p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            className={`pointer-events-none fixed inset-x-3 bottom-[144px] sm:inset-x-auto sm:right-5 z-[70] flex justify-center sm:justify-end ${
+              settingsOpen ||
+              actionsOpen ||
+              profileOpen ||
+              relsOpen ||
+              familyTreeOpen ||
+              customLifeOpen ||
+              shortcutsOpen ||
+              resetConfirmOpen ||
+              isPaused
+                ? 'sm:top-auto sm:bottom-5'
+                : 'sm:bottom-auto sm:top-4'
+            }`}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
           >
-            <div className="pointer-events-none absolute inset-0 bg-surface-overlay/60" aria-hidden="true" />
             <motion.div
-              className={`pointer-events-auto relative flex w-full max-w-md items-start gap-3 rounded-2xl border bg-surface p-4 text-sm font-medium text-text shadow-overlay backdrop-blur-xl ${
-                rejection ? 'border-danger-border' : 'border-tone-good/40'
+              onMouseEnter={() => setToastHovered(true)}
+              onMouseLeave={() => setToastHovered(false)}
+              className={`brick-card pointer-events-auto relative flex w-full max-w-[340px] items-start gap-2.5 p-3 text-xs sm:text-sm font-bold leading-[1.45] ${
+                rejection
+                  ? 'bg-danger text-on-danger'
+                  : 'bg-brick-surface text-text border-l-[6px] border-l-brick-green'
               }`}
               role={rejection ? 'alert' : 'status'}
               aria-live={rejection ? 'assertive' : 'polite'}
               data-testid={rejection ? 'rejection-popup' : 'success-popup'}
-              initial={{ opacity: 0, scale: 0.95, y: -12 }}
+              initial={{ opacity: 0, scale: 0.96, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -10 }}
+              exit={{ opacity: 0, scale: 0.96, y: -4 }}
               transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
             >
               {rejection ? (
-                <ThumbsDown className="mt-0.5 size-5 shrink-0 text-danger-text" aria-hidden="true" />
+                <ThumbsDown className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               ) : (
-                <CircleCheck className="mt-0.5 size-5 shrink-0 text-tone-text-good" aria-hidden="true" />
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden="true" />
               )}
-              <p className="min-w-0 flex-1 leading-relaxed">{rejection ?? message}</p>
+              <p className="min-w-0 flex-1 font-body leading-[1.5]">{toBanglaDigits(rejection ?? message ?? '')}</p>
               <button
                 type="button"
                 onClick={rejection ? clearRejection : clearMessage}
                 data-testid={rejection ? 'dismiss-rejection' : 'dismiss-message'}
-                className="shrink-0 rounded-lg p-1 text-text-muted transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text"
-                aria-label={rejection ? 'রিজেকশনের বার্তা বন্ধ করো' : 'সাফল্যের বার্তা বন্ধ করো'}
+                className="brick-btn flex size-7 shrink-0 items-center justify-center bg-brick-surface text-text cursor-pointer"
+                aria-label={rejection ? 'সতর্কবার্তা বন্ধ করো' : 'বার্তা বন্ধ করো'}
               >
-                <X className="size-4" aria-hidden="true" />
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Top bar on Mobile (< 768px).
-          Mobile: a 100dvh flex column — the header stays on top and the
-          content area below it is the single scroll container, so scrolling
-          starts under the header. Body itself never scrolls on mobile. */}
       <div
         inert={anyOverlayOpen}
         aria-hidden={anyOverlayOpen || undefined}
@@ -467,156 +522,233 @@ export function GameHub() {
         className={isMobile ? 'flex h-[100dvh] flex-col overflow-hidden' : undefined}
       >
         {isMobile && character && (
-          <StickyHeader character={character} compact />
+          <>
+            <StickyHeader character={character} compact />
+            {character.alive && (
+              <div
+                className="flex shrink-0 items-center gap-2 overflow-x-auto border-b-2 border-brick-border bg-brick-muted px-3 py-2 scrollbar-none"
+                data-testid="mobile-quick-access"
+              >
+                <button
+                  type="button"
+                  onClick={() => openActions('health')}
+                  data-testid="mobile-quick-health"
+                  className="brick-btn inline-flex min-h-[38px] shrink-0 items-center gap-1.5 bg-brick-surface px-3 py-1.5 text-xs font-extrabold text-text cursor-pointer"
+                >
+                  <HeartPulse className="size-3.5 text-tone-text-bad" aria-hidden="true" />
+                  <span>স্বাস্থ্য ও জিম</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openActions('crime')}
+                  data-testid="mobile-quick-crime"
+                  className="brick-btn inline-flex min-h-[38px] shrink-0 items-center gap-1.5 bg-brick-yellow px-3 py-1.5 text-xs font-extrabold text-ink cursor-pointer"
+                >
+                  <AlertTriangle className="size-3.5" aria-hidden="true" />
+                  <span>ধাপ্পাবাজি</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFamilyTreeOpen(true)}
+                  data-testid="mobile-quick-family"
+                  className="brick-btn inline-flex min-h-[38px] shrink-0 items-center gap-1.5 bg-brick-blue px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+                >
+                  <GitBranch className="size-3.5" aria-hidden="true" />
+                  <span>ফ্যামিলি ট্রি</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
 
       {/* Main Layout:
-          - Mobile (< 768px): 1-Column stack (tight side margins, pb-36)
-          - Tablet (768px–1279px): 2-Column split (LeftSidebar col-span-5 : Chronicle col-span-7)
-          - Desktop (≥ 1280px): 3-Region layout (LeftSidebar col-span-3 : Chronicle col-span-6 : RightRail col-span-3)
+          - Mobile (< 768px): 1-Column stack
+          - Tablet (768px–1279px): Asymmetric 2-Column split (264px Left : fluid Chronicle)
+          - Desktop (≥ 1280px): Fluid 3-Region chronicle-first grid (260px Left : fluid Center : 292px Right)
       */}
       <div
+        ref={isMobile ? mobileScrollRef : undefined}
         tabIndex={isMobile ? 0 : undefined}
-        className={`relative z-10 mx-auto w-full max-w-[1700px] ${isMobile
+        className={`relative z-10 mx-auto w-full max-w-[1680px] overflow-x-hidden ${isMobile
         ? 'flex-1 min-h-0 overflow-y-auto px-3 pb-3 focus:outline-none'
-        : 'h-[100dvh] overflow-hidden px-3 py-3 sm:px-4 sm:py-4 md:px-6 lg:py-4 xl:px-8'
+        : 'h-[100dvh] overflow-hidden px-3 py-3 sm:px-4 sm:py-4 md:px-5 lg:py-4 xl:px-6'
       }`}>
         <div
           className={`grid h-full min-h-0 items-stretch ${isMobile
             ? 'grid-cols-1'
-            : isTablet
-              ? 'grid-cols-12 gap-5'
-              : 'grid-cols-12 gap-6'
+            : noCharacter
+              ? 'grid-cols-1 place-items-center'
+              : isTablet
+                ? 'grid-cols-[286px_minmax(0,1fr)] gap-4'
+                : 'grid-cols-[286px_minmax(0,1fr)_286px] xl:grid-cols-[292px_minmax(0,1fr)_296px] gap-4 xl:gap-5'
             }`}
         >
-          {/* Left Column (Sticky Sidebar): 5 cols on Tablet, 3 cols on Desktop */}
-          {!isMobile && (
-            <div
-              className={`${isTablet ? 'col-span-5' : 'col-span-3'} sticky top-0 h-full min-h-0`}
-            >
+          {/* Left Column (Sticky Sidebar) */}
+          {!isMobile && !noCharacter && (
+            <div className="sticky top-0 h-full min-h-0 min-w-0">
               <LeftSidebar
                 character={character}
                 onOpenProfile={() => setProfileOpen(true)}
                 onOpenActions={openActions}
+                onOpenRelations={() => setRelsOpen(true)}
+                onOpenFamilyTree={() => setFamilyTreeOpen(true)}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenShortcuts={() => setShortcutsOpen(true)}
                 onExport={onExport}
                 onImportClick={() => fileInputRef.current?.click()}
-                onReset={resetGame}
+                onReset={() => setResetConfirmOpen(true)}
               />
             </div>
           )}
 
-          {/* Center Column (Flex layout):
-              - Static flex-shrink-0 header + a flex-1 overflow-y-auto scroll
-                pane below it. Header never overlaps content, and nothing
-                bleeds through (opaque bg + z-index).
-              - Mobile: full width, pb-36 (page-level scroll)
-              - Tablet: 7 cols, dedicated internal scroll container
-              - Desktop: 6 cols, dedicated internal scroll container
-          */}
+          {/* Center Column */}
           <main
             className={`${isMobile
               ? 'pb-36'
-              : isTablet
-                ? 'col-span-7'
-                : 'col-span-6'
-              } flex flex-col min-h-0 scrollbar-none`}
+              : noCharacter
+                ? 'w-full max-w-xl'
+                : ''
+              } flex flex-col min-h-0 min-w-0 overflow-x-hidden scrollbar-none`}
           >
-            {/* Life-stage Hub Row (static flex-shrink-0 header) */}
-            {character && character.alive && !isMobile && (
-              <div className="z-10 mb-3 flex flex-shrink-0 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3 shadow-sm">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                    জীবনের ধাপ
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-bold tracking-tight text-text">
-                      {STAGE_HINT[lifeStageForAge(character.age)].label}
-                    </span>
-                    <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary-text">
-                      বয়স {character.age}
+            {/* Life-stage Hub Row */}
+            {character && character.alive && !isMobile && (() => {
+              const stageAnchors = [
+                { start: 0, end: 6, nextLabel: 'স্কুল ভর্তি (৬ বছর)' },
+                { start: 6, end: 15, nextLabel: 'এসএসসি/কৈশোর (১৫ বছর)' },
+                { start: 15, end: 18, nextLabel: 'কলেজ ও প্রাপ্তবয়স (১৮ বছর)' },
+                { start: 18, end: 25, nextLabel: 'পেশা ও সংসার (২৫ বছর)' },
+                { start: 25, end: 45, nextLabel: 'মধ্যবয়স (৪৫ বছর)' },
+                { start: 45, end: 60, nextLabel: 'অবসর কাল (৬০ বছর)' },
+                { start: 60, end: 90, nextLabel: 'শতবর্ষী পথচলা' },
+              ];
+              const stageInfo =
+                stageAnchors.find((s) => character.age < s.end) ??
+                stageAnchors[stageAnchors.length - 1];
+              const pct = Math.min(
+                100,
+                Math.max(
+                  4,
+                  Math.round(
+                    ((character.age - stageInfo.start) /
+                      Math.max(1, stageInfo.end - stageInfo.start)) *
+                      100,
+                  ),
+                ),
+              );
+              return (
+                <div className="brick-card relative z-10 mt-2 mb-3 flex flex-shrink-0 flex-col gap-2 px-4 py-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-extrabold text-text-muted leading-[1.45]">
+                          জীবনের ধাপ
+                        </p>
+                        <span className="brick-badge inline-flex items-center gap-1 bg-brick-yellow px-2.5 py-0.5 text-xs font-black tabular-nums text-ink">
+                          বয়স {toBanglaDigits(character.age)}
+                        </span>
+                      </div>
+                      <span className="block text-base font-black text-text leading-[1.45]">
+                        {STAGE_HINT[lifeStageForAge(character.age)].label}
+                      </span>
+                      <p className="mt-0.5 text-xs font-semibold leading-[1.45] text-text-muted">
+                        {STAGE_HINT[lifeStageForAge(character.age)].hint}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-[5px] border-2 border-brick-border bg-brick-muted">
+                      <div
+                        className="h-full bg-brick-green transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 text-xs font-bold text-text-muted leading-[1.45]">
+                      পরবর্তী: {stageInfo.nextLabel}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-text-muted">
-                    {STAGE_HINT[lifeStageForAge(character.age)].hint}
-                  </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary-text sm:hidden">
-                  বয়স {character.age}
-                </span>
-              </div>
-            )}
+              );
+            })()}
 
-            {/* Scrollable Timeline Pane (flex-1, scopes ALL scrolling here) */}
+            {/* Scrollable Timeline Pane */}
             <div
               id="chronicle-scroll"
+              tabIndex={0}
+              aria-label="জীবনবৃত্তান্তের ধারাবাহিকতা"
               className={`${isMobile
                 ? 'flex flex-col'
-                : 'flex-1 min-h-0 overflow-y-auto'
-                } flex flex-col scrollbar-none`}
+                : 'flex-1 min-h-0 overflow-y-auto pt-1 pr-1.5 brick-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick-blue'
+                } flex flex-col min-w-0 overflow-x-hidden`}
             >
-            {/* Ambient Alerts / Feedback */}
             {message && (
               <div
-                className="mb-4 flex items-center gap-2.5 rounded-xl border border-border bg-surface-raised/60 p-3.5 text-xs font-medium text-text shadow-sm"
+                className="brick-card-sm mb-3 flex items-center gap-2.5 border-l-[6px] border-l-brick-green bg-brick-surface p-3 text-xs font-bold text-text"
                 data-testid="message"
               >
-                <span className="size-1.5 rounded-full bg-primary" />
-                <span>{message}</span>
+                <span className="size-2.5 shrink-0 rounded-[3px] border border-brick-border bg-brick-green" />
+                <span className="leading-[1.45]">{toBanglaDigits(message)}</span>
               </div>
             )}
             {error && (
               <div
-                className="mb-4 flex items-center gap-2.5 rounded-xl border border-danger-border bg-danger/10 p-3.5 text-xs font-medium text-danger-text shadow-sm"
+                className="brick-card-sm mb-3 flex items-center gap-2.5 bg-danger p-3 text-xs font-bold text-on-danger"
                 data-testid="error"
               >
-                <AlertCircle className="size-4 text-danger-text shrink-0" />
-                <span>{error}</span>
+                <AlertCircle className="size-4 shrink-0" />
+                <span className="leading-[1.45]">{error}</span>
               </div>
             )}
 
             {/* Empty State / Start Journey Card */}
             {noCharacter && (
               <motion.section
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
-                className="my-auto flex flex-col items-center justify-center rounded-2xl border border-border bg-surface-raised/50 p-8 sm:p-12 text-center shadow-overlay"
+                className="brick-card relative my-auto mt-3 flex flex-col items-center justify-center p-6 sm:p-9 text-center"
               >
-                <div className="flex size-14 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary-text mb-4">
+                <div className="mb-4 flex size-14 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
                   <Sparkles className="size-7" />
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-text">
+                <h2 className="text-xl sm:text-2xl font-black text-text leading-[1.45]">
                   নতুন জীবন শুরু করো
                 </h2>
-                <p className="mt-2 max-w-sm text-sm text-text-muted font-normal leading-relaxed">
+                <p className="mt-2 max-w-md text-sm text-text-muted font-medium leading-[1.6]">
                   সিদ্ধান্ত নিয়া, সম্পর্ক গড়ো, ভাগ্য গুছাও — আর দেখো জীবন কোন্ কোন্ অপ্রত্যাশিত মোড়ে ঘুইরা যায়!
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <div className="mt-6 grid w-full max-w-md grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={startFreshLife}
                     data-testid="new-game"
-                    className="inline-flex items-center gap-2 rounded-2xl bg-primary hover:brightness-110 border-b-4 border-b-primary-text active:border-b-0 active:translate-y-1 shadow-lg shadow-primary/25 px-8 py-3.5 text-xs font-bold uppercase tracking-widest text-on-primary transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text"
+                    className="brick-btn-lg inline-flex h-12 w-full items-center justify-center gap-2 bg-brick-green px-5 text-sm font-black text-ink cursor-pointer"
                   >
                     <Sparkles className="size-4" />
-                    <span>যাত্রা শুরু করো</span>
+                    <span>নতুন জীবন শুরু করো</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCustomLifeOpen(true)}
                     data-testid="open-custom-life-btn"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-tone-good/30 bg-tone-good/10 hover:bg-tone-good/20 text-tone-text-good px-6 py-3.5 text-xs font-bold uppercase tracking-widest transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tone-text-good"
+                    className="brick-btn inline-flex h-12 w-full items-center justify-center gap-2 bg-brick-yellow px-5 text-sm font-black text-ink cursor-pointer"
                   >
                     <Sliders className="size-4" />
                     <span>নিজের মতো জীবন</span>
                   </button>
                   <button
                     type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    data-testid="empty-load-save"
+                    className="brick-btn inline-flex h-11 w-full items-center justify-center gap-2 bg-brick-surface px-5 text-xs font-extrabold text-text hover:bg-brick-muted cursor-pointer"
+                  >
+                    <Upload className="size-4" />
+                    <span>সেভ লোড করো</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setSettingsOpen(true)}
                     data-testid="open-settings"
-                    className="inline-flex items-center gap-2 rounded-2xl border border-border bg-surface hover:bg-surface-raised text-text px-6 py-3.5 text-xs font-bold uppercase tracking-widest transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text"
+                    className="brick-btn inline-flex h-11 w-full items-center justify-center gap-2 bg-brick-surface px-5 text-xs font-extrabold text-text hover:bg-brick-muted cursor-pointer"
                   >
                     <Settings className="size-4" />
                     <span>সেটিংস</span>
@@ -635,7 +767,7 @@ export function GameHub() {
 
             {/* Life Summary Screen on Death */}
             {dead && character && (
-              <div className="flex flex-col gap-6 py-4">
+              <div className="flex flex-col gap-5 py-4">
                 <LifeSummary character={character} />
                 <HeirOffer heirs={heirs} onContinue={onContinueAsHeir} />
                 <div className="flex flex-wrap gap-3 pt-2">
@@ -643,7 +775,7 @@ export function GameHub() {
                     type="button"
                     onClick={startFreshLife}
                     data-testid="new-life"
-                    className="rounded-2xl bg-primary hover:brightness-110 border-b-2 border-b-primary-text active:border-b-0 active:translate-y-0.5 shadow-md shadow-primary/25 px-6 py-3 text-xs font-bold uppercase tracking-wider text-on-primary transition-all duration-150"
+                    className="brick-btn-lg bg-brick-green px-6 py-3 text-sm font-black text-ink cursor-pointer"
                   >
                     আবার নতুন জীবন শুরু করো
                   </button>
@@ -651,14 +783,14 @@ export function GameHub() {
                     type="button"
                     onClick={() => setCustomLifeOpen(true)}
                     data-testid="new-custom-life"
-                    className="rounded-2xl border border-tone-good/30 bg-tone-good/10 hover:bg-tone-good/20 px-6 py-3 text-xs font-bold uppercase tracking-wider text-tone-text-good transition-all duration-150"
+                    className="brick-btn bg-brick-yellow px-6 py-3 text-sm font-black text-ink cursor-pointer"
                   >
                     নিজের মতো জীবন
                   </button>
                   <button
                     type="button"
-                    onClick={resetGame}
-                    className="rounded-xl border border-danger-border bg-danger/10 px-6 py-3 text-xs font-medium text-danger-text hover:bg-danger/20 transition-all"
+                    onClick={() => setResetConfirmOpen(true)}
+                    className="brick-btn bg-danger px-6 py-3 text-xs font-extrabold text-on-danger cursor-pointer"
                   >
                     রিসেট
                   </button>
@@ -666,20 +798,20 @@ export function GameHub() {
               </div>
             )}
 
-            {/* Sticky Age-Up Dock — anchored bottom-center of the center pane */}
+            {/* Sticky Age-Up Dock */}
             {character && character.alive && !isMobile && (
-              <div className="sticky bottom-0 z-10 mt-auto flex justify-center rounded-t-2xl bg-background/85 px-2 pb-2 pt-2 backdrop-blur-sm">
+              <div className="sticky bottom-0 z-10 mt-auto flex justify-center bg-canvas-bg/95 px-2 pb-2 pt-3">
                 <button
                   type="button"
                   onClick={onAgeUp}
                   disabled={!canAgeUp}
                   aria-busy={isGeneratingEvent}
                   data-testid="age-up"
-                  className="group relative inline-flex h-11 w-auto items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 border-b-4 border-b-primary-text active:border-b-0 active:translate-y-1 shadow-lg shadow-primary/25 px-5 text-xs font-bold uppercase tracking-widest text-on-primary transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-text"
+                  className="brick-btn-lg relative inline-flex h-12 min-w-[230px] items-center justify-center gap-2 bg-brick-green px-6 text-sm font-black text-ink cursor-pointer disabled:pointer-events-none disabled:opacity-45"
                 >
                   {isGeneratingEvent ? (
                     <>
-                      <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                      <span className="size-4 animate-spin rounded-full border-2 border-ink border-t-transparent" aria-hidden="true" />
                       <span>ভাবছে…</span>
                     </>
                   ) : (
@@ -694,18 +826,19 @@ export function GameHub() {
             </div>
           </main>
 
-          {/* Right Column (Secondary Stats Rail): 3 cols on Desktop */}
-          {isDesktop && (
-            <div className="relative z-40 col-span-3 sticky top-0 h-full min-h-0">
+          {/* Right Column (Secondary Stats Rail): Desktop */}
+          {isDesktop && !noCharacter && (
+            <div className="relative z-40 sticky top-0 h-full min-h-0 min-w-0">
               <RightRail
                 character={character}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenShortcuts={() => setShortcutsOpen(true)}
                 onExport={onExport}
                 onImport={() => fileInputRef.current?.click()}
-                onReset={resetGame}
+                onReset={() => setResetConfirmOpen(true)}
                 onStartFreshLife={startFreshLife}
                 onOpenCustomLife={() => setCustomLifeOpen(true)}
+                onOpenFamilyTree={() => setFamilyTreeOpen(true)}
               />
             </div>
           )}
@@ -728,22 +861,19 @@ export function GameHub() {
             onOpenRelations={() => setRelsOpen(true)}
             onStartFreshLife={startFreshLife}
             onOpenCustomLife={() => setCustomLifeOpen(true)}
+            onReset={() => setResetConfirmOpen(true)}
           />
         )}
       </div>
 
       {/* Interactive Dilemma / Event Card — rendered above the inert background so
           the wrapped dashboard stays fully inactive while a life question is open */}
-      {character && character.alive && (
-        <AnimatePresence>
-          {currentEvent && (
-            <EventCard
-              key={currentEvent.id}
-              event={currentEvent}
-              onChoose={(choiceId) => onChoose(currentEvent, choiceId)}
-            />
-          )}
-        </AnimatePresence>
+      {character && character.alive && currentEvent && pendingMilestones.length === 0 && (
+        <EventCard
+          key={currentEvent.id}
+          event={currentEvent}
+          onChoose={(choiceId) => onChoose(currentEvent, choiceId)}
+        />
       )}
 
       {/* Hidden file input for import */}
@@ -788,6 +918,19 @@ export function GameHub() {
           open={relsOpen}
           onClose={() => setRelsOpen(false)}
           character={character}
+          onOpenFamilyTree={() => {
+            setRelsOpen(false);
+            setFamilyTreeOpen(true);
+          }}
+        />
+      )}
+
+      {character && (
+        <FamilyTreeModal
+          open={familyTreeOpen}
+          onClose={() => setFamilyTreeOpen(false)}
+          character={character}
+          familyTree={familyTree}
         />
       )}
 
@@ -797,7 +940,13 @@ export function GameHub() {
         onStarted={() => playCue('birth')}
       />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <ActiveMenu key={actionsTab} open={actionsOpen} onClose={() => setActionsOpen(false)} initialTab={actionsTab} />
+      <ActiveMenu
+        key={`${actionsTab}-${actionsSubTab}`}
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        initialTab={actionsTab}
+        initialAssetsSubTab={actionsSubTab}
+      />
       <PauseMenu
         open={isPaused}
         onResume={() => setPaused(false)}
@@ -817,7 +966,45 @@ export function GameHub() {
         }}
       />
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ModalOverlay
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        id="reset-confirm"
+        dataTestId="reset-confirm-modal"
+        title="সত্যিই কি বর্তমান জীবন মুছে ফেলবা?"
+        subtitle="একবার রিসেট করলে এই জীবনের সব স্মৃতি, টাকা আর সম্পর্ক হারাইয়া যাইবো।"
+        icon={<RotateCcw className="size-5 text-danger-text" />}
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button
+              variant="secondary"
+              data-testid="reset-cancel"
+              onClick={() => setResetConfirmOpen(false)}
+              autoFocus
+            >
+              বাতিল
+            </Button>
+            <Button
+              variant="danger"
+              data-testid="reset-confirm"
+              onClick={() => {
+                setResetConfirmOpen(false);
+                resetGame();
+              }}
+            >
+              হ্যাঁ, রিসেট করো
+            </Button>
+          </div>
+        }
+      >
+        <p className="font-body text-sm leading-relaxed text-text-muted">
+          নতুন কইরা জীবন গড়ার আগে চাইলে{' '}
+          <span className="font-semibold text-text">সেভ নামাইয়া</span> ফাইল হিসেবে রাইখা দিতে পারো।
+        </p>
+      </ModalOverlay>
       <BabyNamingModal />
+      <MilestoneModal onOpenActionsTab={(tab) => openActions(tab)} />
       <MomentSting key={stingToken} kind={pendingSting} token={stingToken} />
     </div>
   );

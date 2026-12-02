@@ -27,6 +27,8 @@ describe('AI Engine - Prompt Builder (Phase 2)', () => {
     const prompt = buildDhakaiyaPrompt({
       age: 16,
       stage: 'teen',
+      gender: 'male',
+      religion: 'islam',
       stats: { health: 75, happiness: 80, smarts: 65, looks: 70 },
       money: 500,
       traits: ['আতেল', 'সাহসী'],
@@ -50,6 +52,8 @@ describe('AI Engine - Prompt Builder (Phase 2)', () => {
     const prompt = buildDhakaiyaPrompt({
       age: 10,
       stage: 'child',
+      gender: 'female',
+      religion: 'hinduism',
       stats: { health: 80, happiness: 80, smarts: 80, looks: 80 },
       money: 50,
       traits: [],
@@ -163,6 +167,114 @@ describe('AI Engine - Response Validator (Phase 2)', () => {
 
     const missingChoices = JSON.stringify({ situationText: 'কিছু একটা হইলো' });
     expect(validateGeminiEvent(missingChoices, 20).valid).toBe(false);
+  });
+});
+
+describe('AI Engine - Gender & Religion Isolation', () => {
+  const makeResponse = (situationText: string) =>
+    JSON.stringify({
+      situationText,
+      tag: 'adult',
+      choices: [
+        {
+          id: 'c1',
+          label: 'আড্ডা দিতে যাই',
+          outcomeText: 'মজার একটা দিন গেল।',
+          tone: 'funny',
+          statEffects: { happiness: 5 },
+        },
+      ],
+    });
+
+  it('stamps the validated event with the character gender and religion', () => {
+    const result = validateGeminiEvent(
+      makeResponse('পাড়ার মোড়ে নতুন দোকান খুললো!'),
+      30,
+      'adult',
+      'female',
+      'hinduism',
+    );
+    expect(result.valid).toBe(true);
+    expect(result.event?.gender).toBe('female');
+    expect(result.event?.religion).toBe('hinduism');
+  });
+
+  it('rejects Islamic references for a Hindu character', () => {
+    const result = validateGeminiEvent(
+      makeResponse('মসজিদে নামাজ পড়তে গিয়া চান্দি গরম হইয়া গেল!'),
+      30,
+      'adult',
+      'female',
+      'hinduism',
+    );
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('অইসলামি');
+  });
+
+  it('rejects Hindu references for a Muslim character', () => {
+    const result = validateGeminiEvent(
+      makeResponse('মন্দিরে দুর্গাপূজার ধুনুচি নাচতে গিয়া ধান্দা হইলো!'),
+      30,
+      'adult',
+      'male',
+      'islam',
+    );
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('অহিন্দু');
+  });
+
+  it('rejects wrong-script codepoints embedded in Bangla text', () => {
+    const result = validateGeminiEvent(
+      makeResponse('কোর্ট থ\u093F\u0915\u093E জুরি বোর্ডের ডাক পড়ছে!'),
+      30,
+      'adult',
+      'male',
+      'islam',
+    );
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('বাংলা ইউনিকোড');
+  });
+
+  it('rejects gendered direct address to the player', () => {
+    const result = validateGeminiEvent(
+      makeResponse('মামা, পাড়ার মোড়ে নতুন দোকান খুললো!'),
+      30,
+      'adult',
+      'female',
+      'islam',
+    );
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('ডাকা');
+  });
+
+  it('rejects gendered player labels such as পোলার লাহান and ভাইবা', () => {
+    for (const text of [
+      'সৎ পোলার লাহান বইসা সব কথা খুলা কইলো!',
+      'লোভে পইড়া আরও উপরে যাইবোগা ভাইবা হোল্ড কর!',
+      'দোস্তরা তোরে বাপের বেটা বইলা ডাকলো!',
+    ]) {
+      const result = validateGeminiEvent(
+        makeResponse(text),
+        30,
+        'adult',
+        'female',
+        'islam',
+      );
+      expect(result.valid, text).toBe(false);
+      expect(result.reason).toContain('ডাকা');
+    }
+  });
+
+  it('still rejects female characters receiving male-voiced wife references', () => {
+    const result = validateGeminiEvent(
+      makeResponse('বউ রাগে বাসা থেকে চইলা গেল!'),
+      30,
+      'adult',
+      'female',
+      'islam',
+    );
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('লিঙ্গ');
   });
 });
 

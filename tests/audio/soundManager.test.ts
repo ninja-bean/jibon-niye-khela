@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { SoundManager } from '@/lib/audio/SoundManager';
+import { describe, expect, it, vi } from 'vitest';
+import { SoundManager, WebAudioRuntime } from '@/lib/audio/SoundManager';
 import type { AudioRuntime, SoundConfig } from '@/lib/audio/SoundManager';
 import { CROSSFADE_SECONDS, MUSIC_MANIFEST, SFX_MANIFEST, type SfxEvent } from '@/lib/audio/manifest';
 import { createInMemoryStorage } from '@/lib/save/storage';
@@ -238,6 +238,117 @@ describe('manifest completeness (Gate 3 + Gate 7)', () => {
       const def = SFX_MANIFEST[event];
       expect(def, `missing manifest entry for ${event}`).toBeTruthy();
       if (def?.kind === 'synth') expect(def.steps.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+interface FakeHowlRecord {
+  src: string[];
+  loop: boolean;
+  playing: boolean;
+  stopped: boolean;
+  unloaded: boolean;
+  vol: number;
+}
+
+const fakeHowlInstances: FakeHowlRecord[] = [];
+
+vi.mock('howler', () => {
+  class FakeHowl {
+    private rec: FakeHowlRecord;
+    constructor(opts: { src: string[]; loop?: boolean; volume?: number }) {
+      this.rec = {
+        src: opts.src,
+        loop: Boolean(opts.loop),
+        playing: false,
+        stopped: false,
+        unloaded: false,
+        vol: opts.volume ?? 1,
+      };
+      fakeHowlInstances.push(this.rec);
+    }
+    play() {
+      this.rec.playing = true;
+      this.rec.stopped = false;
+      return 1;
+    }
+    stop() {
+      this.rec.playing = false;
+      this.rec.stopped = true;
+      return this;
+    }
+    unload() {
+      this.rec.playing = false;
+      this.rec.unloaded = true;
+      return null;
+    }
+    volume(v?: number) {
+      if (typeof v === 'number') {
+        this.rec.vol = v;
+        return this;
+      }
+      return this.rec.vol;
+    }
+    fade(_from: number, to: number) {
+      this.rec.vol = to;
+      return this;
+    }
+    once() {
+      return this;
+    }
+  }
+  return { Howl: FakeHowl };
+});
+
+describe('WebAudioRuntime single-BGM invariant', () => {
+  it('never allows more than one BGM track to play at a time across rapid calls and switches', async () => {
+    fakeHowlInstances.length = 0;
+    vi.stubGlobal('window', globalThis);
+    try {
+      const runtime = new WebAudioRuntime();
+
+      // Rapid back-to-back calls before dynamic Howler import resolves
+      runtime.startMusic('/audio/heavenly.ogg', 0.5, 1.5);
+      runtime.startMusic('/audio/ambient.ogg', 0.5, 1.5);
+      await new Promise((r) => setTimeout(r, 15));
+
+      const playingAfterRapid = fakeHowlInstances.filter((h) => h.playing && !h.unloaded);
+      expect(playingAfterRapid).toHaveLength(1);
+      expect(playingAfterRapid[0].src).toEqual(['/audio/ambient.ogg']);
+      expect(runtime.getActiveMusicCount()).toBe(1);
+
+      // Switch back to early arc: old track is stopped and unloaded synchronously
+      runtime.startMusic('/audio/heavenly.ogg', 0.5, 1.5);
+      await new Promise((r) => setTimeout(r, 15));
+
+      const playingAfterSwitch = fakeHowlInstances.filter((h) => h.playing && !h.unloaded);
+      expect(playingAfterSwitch).toHaveLength(1);
+      expect(playingAfterSwitch[0].src).toEqual(['/audio/heavenly.ogg']);
+      expect(fakeHowlInstances[0].unloaded).toBe(true);
+      expect(runtime.getActiveMusicCount()).toBe(1);
+
+      // Calling stopMusic before pending start resolves cancels playback completely
+      runtime.stopMusic();
+      expect(fakeHowlInstances.filter((h) => h.playing)).toHaveLength(0);
+      expect(runtime.getActiveMusicCount()).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('cancels pending async startMusic if stopMusic runs immediately', async () => {
+    fakeHowlInstances.length = 0;
+    vi.stubGlobal('window', globalThis);
+    try {
+      const runtime = new WebAudioRuntime();
+      runtime.startMusic('/audio/heavenly.ogg', 0.5, 1.5);
+      runtime.stopMusic();
+      await new Promise((r) => setTimeout(r, 15));
+
+      expect(fakeHowlInstances.filter((h) => h.playing)).toHaveLength(0);
+      expect(runtime.getActiveMusicCount()).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

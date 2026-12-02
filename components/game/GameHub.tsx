@@ -12,6 +12,7 @@ import type { Character, LifeEventDef } from '@/lib/engine/types';
 import { hapticForSfx } from '@/lib/haptics';
 import { toBanglaDigits } from '@/lib/ui/bnFormat';
 import { useGameStore } from '@/lib/store/gameStore';
+import { settingsStore } from '@/lib/store/settingsStore';
 import { motion as motionTokens } from '@/lib/theme';
 import { MomentSting } from '@/components/motion/MomentSting';
 import { ActiveMenu, type AssetsSubTab, type Tab } from './ActiveMenu';
@@ -38,6 +39,7 @@ import { ModalOverlay } from '@/components/ui/ModalOverlay';
 import { Sparkles, AlertCircle, Sliders, Settings, ThumbsDown, CircleCheck, X, RotateCcw, Upload, HeartPulse, AlertTriangle, GitBranch } from 'lucide-react';
 
 interface Snapshot {
+  id: string;
   alive: boolean;
   age: number;
   stage: string;
@@ -51,6 +53,7 @@ interface Snapshot {
 
 function snapshotOf(character: Character): Snapshot {
   return {
+    id: character.id,
     alive: character.alive,
     age: character.age,
     stage: lifeStageForAge(character.age),
@@ -106,6 +109,7 @@ export function GameHub() {
   const continueAsHeir = useGameStore((s) => s.continueAsHeir);
   const isPaused = useGameStore((s) => s.isPaused);
   const setPaused = useGameStore((s) => s.setPaused);
+  const musicEnabled = settingsStore((s) => s.musicEnabled);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -157,9 +161,11 @@ export function GameHub() {
     }
 
     const prev = prevSnapshot.current;
-    if (!prev) {
-      prevSnapshot.current = snapshotOf(character);
-      soundManager.startMusic(snapshotOf(character).arc);
+    if (!prev || prev.id !== character.id) {
+      const initial = snapshotOf(character);
+      prevSnapshot.current = initial;
+      deathPlayed.current = !character.alive;
+      soundManager.startMusic(initial.arc);
       return;
     }
 
@@ -180,8 +186,8 @@ export function GameHub() {
     if (next.arc !== prev.arc) {
       soundManager.startMusic(next.arc);
       // The 18th-birthday arc crossover is the one audible life "jump":
-      // a short bundled sting layers over the crossfade into late-life music.
-      playCue('jump');
+      // a short bundled sting plays cleanly alongside switching to late-life music.
+      if (next.arc === 'late') playCue('jump');
     }
 
     if (next.health < prev.health) playCue('stat_down');
@@ -198,6 +204,22 @@ export function GameHub() {
 
     prevSnapshot.current = next;
   }, [character]);
+
+  const prevMusicEnabled = useRef(musicEnabled);
+  useEffect(() => {
+    const wasEnabled = prevMusicEnabled.current;
+    prevMusicEnabled.current = musicEnabled;
+    if (!wasEnabled && musicEnabled && character) {
+      soundManager.startMusic(musicArcForAge(character.age));
+    }
+  }, [musicEnabled, character]);
+
+  useEffect(() => {
+    return () => {
+      prevSnapshot.current = null;
+      soundManager.stopMusic();
+    };
+  }, []);
 
   const onExport = () => {
     const json = exportToJson();
@@ -574,13 +596,13 @@ export function GameHub() {
         : 'h-[100dvh] overflow-hidden px-3 py-3 sm:px-4 sm:py-4 md:px-5 lg:py-4 xl:px-6'
       }`}>
         <div
-          className={`grid h-full min-h-0 items-stretch ${isMobile
-            ? 'grid-cols-1'
-            : noCharacter
-              ? 'grid-cols-1 place-items-center'
+          className={`grid ${isMobile ? 'min-h-full' : 'h-full'} min-h-0 ${noCharacter
+            ? 'grid-cols-1 place-items-center'
+            : isMobile
+              ? 'grid-cols-1 items-stretch'
               : isTablet
-                ? 'grid-cols-[286px_minmax(0,1fr)] gap-4'
-                : 'grid-cols-[286px_minmax(0,1fr)_286px] xl:grid-cols-[292px_minmax(0,1fr)_296px] gap-4 xl:gap-5'
+                ? 'grid-cols-[286px_minmax(0,1fr)] items-stretch gap-4'
+                : 'grid-cols-[286px_minmax(0,1fr)_286px] xl:grid-cols-[292px_minmax(0,1fr)_296px] items-stretch gap-4 xl:gap-5'
             }`}
         >
           {/* Left Column (Sticky Sidebar) */}
@@ -604,9 +626,11 @@ export function GameHub() {
           {/* Center Column */}
           <main
             className={`${isMobile
-              ? 'pb-36'
+              ? noCharacter
+                ? 'w-full max-w-xl pb-20'
+                : 'pb-36'
               : noCharacter
-                ? 'w-full max-w-xl'
+                ? 'w-full max-w-xl max-h-full'
                 : ''
               } flex flex-col min-h-0 min-w-0 overflow-x-hidden scrollbar-none`}
           >
@@ -677,7 +701,9 @@ export function GameHub() {
               aria-label="জীবনবৃত্তান্তের ধারাবাহিকতা"
               className={`${isMobile
                 ? 'flex flex-col'
-                : 'flex-1 min-h-0 overflow-y-auto pt-1 pr-1.5 brick-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick-blue'
+                : noCharacter
+                  ? 'flex-1 min-h-0 overflow-y-auto brick-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick-blue'
+                  : 'flex-1 min-h-0 overflow-y-auto pt-1 pr-1.5 brick-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick-blue'
                 } flex flex-col min-w-0 overflow-x-hidden`}
             >
             {message && (
@@ -705,7 +731,7 @@ export function GameHub() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: motionTokens.quick, ease: 'easeOut' }}
-                className="brick-card relative my-auto mt-3 flex flex-col items-center justify-center p-6 sm:p-9 text-center"
+                className="brick-card relative my-auto flex flex-col items-center justify-center p-6 sm:p-9 text-center"
               >
                 <div className="mb-4 flex size-14 items-center justify-center rounded-lg border-2 border-brick-border bg-brick-yellow text-ink">
                   <Sparkles className="size-7" />

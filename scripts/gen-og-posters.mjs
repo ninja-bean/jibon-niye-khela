@@ -174,6 +174,69 @@ function buildHtml(p) {
 </html>`;
 }
 
+function buildLandingPosterHtml() {
+  const miniGirl = buildChibiMiniSvg('#881337', '#DC2626');
+  const miniBoy = buildChibiMiniSvg('#1F1F24', '#2563EB');
+
+  return `<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; letter-spacing: 0 !important; }
+  html, body {
+    margin: 0; padding: 0; width: 1200px; height: 630px; overflow: hidden;
+    font-family: 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif;
+    background: #F8F9FA;
+    color: #0F172A;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+  <div style="width:1110px;height:550px;background:#FFFFFF;border:2px solid #CBD5E1;border-radius:24px;padding:42px 46px;display:flex;gap:36px;align-items:center;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+    <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center;">
+      <div style="display:inline-flex;align-self:flex-start;align-items:center;gap:8px;border:1.5px solid #CBD5E1;border-radius:999px;background:#FEF2F2;padding:7px 18px;font-size:16px;font-weight:800;color:#B91C1C;margin-bottom:18px;">
+        ● ঢাকাইয়া লাইফ সিমুলেটর • ব্রাউজারেই খেলো
+      </div>
+      <div style="font-size:46px;font-weight:900;line-height:1.22;color:#0F172A;">এক ক্লিকে নতুন জন্ম—</div>
+      <div style="font-size:44px;font-weight:900;line-height:1.24;color:#DC2626;margin-bottom:16px;">দেখো তোর ঢাকাইয়া জীবন কতদূর যায়!</div>
+      <div style="font-size:21px;font-weight:600;line-height:1.55;color:#334155;margin-bottom:26px;">
+        ৬০০+ ঘটনা · ৪ ধর্ম · ৮ বয়সের রূপ · ১০০% ফ্রি ও অফলাইন
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="background:#DC2626;color:#FFFFFF;border:2.5px solid #0F172A;border-radius:14px;box-shadow:0 5px 0 #0F172A;padding:15px 28px;font-size:23px;font-weight:900;">
+          ▶ এখনই খেলা শুরু করো — ফ্রি
+        </div>
+        <div style="background:#FFFFFF;color:#0F172A;border:1.5px solid #CBD5E1;border-radius:12px;padding:12px 18px;font-size:17px;font-weight:800;">
+          লগইন লাগে না
+        </div>
+      </div>
+    </div>
+    <div style="flex:0.85;background:#F8F9FA;border:1.5px solid #CBD5E1;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:inline-flex;align-self:flex-start;border:1.5px solid #FDE68A;border-radius:999px;background:#FEF3C7;color:#92400E;padding:5px 14px;font-size:14px;font-weight:800;">
+        🎓 বয়স ১৮ • জীবনের বড় মোড়
+      </div>
+      <div style="font-size:20px;font-weight:900;line-height:1.45;color:#0F172A;">
+        এইচএসসি পাস! বাসার সবাই তাকায় আছে—কোন রাস্তায় যাবি?
+      </div>
+      <div style="display:flex;justify-content:center;gap:18px;padding:6px 0;">
+        <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:16px;padding:10px 14px;">${miniBoy}</div>
+        <div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:16px;padding:10px 14px;">${miniGirl}</div>
+      </div>
+      <div style="background:#FFFFFF;border:2px solid #0F172A;border-radius:12px;box-shadow:0 4px 0 #0F172A;padding:10px 14px;font-size:16px;font-weight:800;color:#0F172A;display:flex;justify-content:space-between;">
+        <span>ফ্রিল্যান্সিং আর স্টার্টআপে নামো</span>
+        <span style="color:#DC2626;">→</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -188,6 +251,13 @@ async function main() {
       await page.screenshot({ path: dest, type: 'png' });
       console.log(`Generated OG poster: ${dest}`);
     }
+    await page.setContent(buildLandingPosterHtml(), { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      if (document.fonts?.ready) await document.fonts.ready;
+    });
+    const landingDest = path.join(OUT_DIR, 'landing.png');
+    await page.screenshot({ path: landingDest, type: 'png' });
+    console.log(`Generated Landing OG poster: ${landingDest}`);
   } finally {
     await browser.close();
   }

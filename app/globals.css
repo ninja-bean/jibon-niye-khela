@@ -552,3 +552,89 @@ body:has([aria-modal='true']) [data-game-background='true'] {
   background: var(--color-danger);
   color: var(--color-on-danger);
 }
+
+/* Marketing Landing Page (Lightweight Tactile Neo-Brutalist, zero brick studs) */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-root) {
+    scroll-behavior: smooth;
+  }
+}
+
+.landing-root {
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  background-color: #F8F9FA;
+  color: #0F172A;
+}
+
+body:has(.landing-root) {
+  background-color: #F8F9FA;
+  background-image: none;
+}
+
+@layer components {
+  .landing-card {
+    background-color: #FFFFFF;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 16px;
+  }
+
+  .landing-btn {
+    border: 2px solid #0F172A;
+    border-radius: 12px;
+    box-shadow: 0 4px 0 #0F172A;
+    transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+  }
+
+  .landing-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 #0F172A;
+  }
+
+  .landing-btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 #0F172A;
+  }
+
+  .landing-btn:focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
+
+  .landing-btn-red {
+    background-color: #DC2626;
+    color: #FFFFFF;
+  }
+
+  .landing-btn-red:hover:not(:disabled) {
+    background-color: #B91C1C;
+  }
+
+  .landing-btn-white {
+    background-color: #FFFFFF;
+    color: #0F172A;
+  }
+
+  .landing-btn-white:hover:not(:disabled) {
+    background-color: #F1F5F9;
+  }
+}
+
+@keyframes landingFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-btn:hover:not(:disabled),
+  .landing-btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}

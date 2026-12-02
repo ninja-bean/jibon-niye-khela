@@ -24,6 +24,7 @@ export function PlayCtaLink({
   return (
     <Link
       href={href}
+      prefetch={false}
       data-testid={testId}
       className={className}
       onClick={() => {

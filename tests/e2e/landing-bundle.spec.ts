@@ -1,7 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-test.describe('Gate 11 — Initial JS Bundle Inspection', () => {
-  test('landing page does not eagerly load game engine, Howler, or Lottie in initial JS payload', async ({ page }) => {
+test.describe('Gate 11 — Initial JS Bundle Isolation', () => {
+  test('landing page does not eagerly load game engine, gameStore, Howler, or Lottie in initial JS payload', async ({
+    page,
+  }) => {
     const initialScripts: string[] = [];
     const scriptResponses: Array<{ url: string; body: string }> = [];
 
@@ -13,36 +15,50 @@ test.describe('Gate 11 — Initial JS Bundle Inspection', () => {
           const body = await res.text();
           scriptResponses.push({ url, body });
         } catch {
-          // Ignore failed text decoding for aborts
+          // Ignore aborted responses
         }
       }
     });
 
-    // 1. Visit root landing page
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    expect(initialScripts.length).toBeGreaterThan(0);
 
-    // 2. Inspect initial downloaded scripts
     const combinedScriptBodies = scriptResponses.map((s) => s.body).join('\n');
 
-    // Howler signature check: howler defines HowlerGlobal or "howler.js"
-    const hasHowler = combinedScriptBodies.includes('HowlerGlobal') || combinedScriptBodies.includes('howler.core');
+    // Howler check
+    const hasHowler =
+      combinedScriptBodies.includes('HowlerGlobal') || combinedScriptBodies.includes('howler.core');
     expect(hasHowler, 'Howler should not be bundled into the root landing page initial JS').toBe(false);
 
-    // Lottie signature check: lottie-react defines AnimationItem or "lottie_canvas"
-    const hasLottie = combinedScriptBodies.includes('AnimationItem') || combinedScriptBodies.includes('lottie_canvas');
+    // Lottie check
+    const hasLottie =
+      combinedScriptBodies.includes('AnimationItem') || combinedScriptBodies.includes('lottie_canvas');
     expect(hasLottie, 'Lottie should not be bundled into the root landing page initial JS').toBe(false);
 
-    // Full 365 events content registry check: signature keywords from events registry
-    const hasEventRegistry = combinedScriptBodies.includes('allEventsDef') || combinedScriptBodies.includes('EVENT_REGISTRY_365');
-    expect(hasEventRegistry, 'Full event registry should not be bundled into the root landing page').toBe(false);
+    // Game engine event registry check
+    const hasEventRegistry =
+      combinedScriptBodies.includes('allEventsDef') ||
+      combinedScriptBodies.includes('EVENT_REGISTRY_365') ||
+      combinedScriptBodies.includes('ঢাকা কলেজিয়েট স্কুল');
+    expect(
+      hasEventRegistry,
+      'Full event registry should not be bundled into the root landing page initial JS',
+    ).toBe(false);
 
-    // 3. Now click the Play CTA and verify navigation into /play
-    const playCta = page.getByTestId('new-game');
-    await playCta.click();
+    // Zustand gameStore check
+    const hasGameStore = combinedScriptBodies.includes('__JNK_GAME_STORE__');
+    expect(
+      hasGameStore,
+      'Zustand gameStore should not be bundled into the root landing page initial JS',
+    ).toBe(false);
+
+    // Clicking Play loads /play and hydrates the game store cleanly
+    await page.getByTestId('new-game').click();
     await page.waitForURL('**/play**');
-
-    // Once inside /play, game engine and audio assets load properly
     await expect(page.getByTestId('character-summary')).toBeVisible({ timeout: 15_000 });
+    await page.waitForFunction(
+      () => typeof (window as unknown as { __JNK_GAME_STORE__?: unknown }).__JNK_GAME_STORE__ !== 'undefined',
+    );
   });
 });

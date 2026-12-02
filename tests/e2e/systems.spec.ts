@@ -140,9 +140,10 @@ test.describe('system core interactions (Gate 5)', () => {
     await page.getByTestId('age-up').click();
     await expect.poll(async () => (await readCharacter(page)).career.yearsAtJob).toBe(1);
 
-    // Salary is deterministic (no pending choices have applied event effects yet):
-    // warehouse mid (380+700)/2 = 540 × (0.5 + 55/100) = 567.
-    expect((await readCharacter(page)).money).toBe(60_000 + 567);
+    // Rebalanced BDT Salary & Adult Living Cost (Phase 4):
+    // warehouse mid (216_000 + 288_000)/2 = 252_000 × (0.5 + 55/100) = 264_600
+    // minus annual rent/living upkeep (96_000) = +168_600 net.
+    expect((await readCharacter(page)).money).toBe(60_000 + 264_600 - 96_000);
 
     // The job is still held and can be quit from the menu. Menu actions are
     // refused while a choice is pending, so drain the year's events first.
@@ -154,19 +155,19 @@ test.describe('system core interactions (Gate 5)', () => {
   });
 
   test('assets: buy a car, see it depreciate on the yearly tick, then sell it', async ({ page }) => {
-    await prepareAdult(page);
+    await prepareAdult(page, { money: 2_500_000 });
 
     await openTabs(page, 'assets');
     await page.getByTestId('kind-car').click();
     await page.getByTestId('buy-car_toyota_corolla').click();
 
     const afterBuy = await readCharacter(page);
-    expect(afterBuy.money).toBe(60_000 - 32_000);
+    expect(afterBuy.money).toBe(2_500_000 - 1_850_000);
     expect(afterBuy.flags).toContain('has_car');
     const car = afterBuy.assets.find((asset) => asset.kind === 'car');
     expect(car).toBeDefined();
-    expect(car!.name).toBe('টয়োটা করোলা');
-    expect(car!.value).toBe(32_000);
+    expect(car!.name).toBe('টয়োটা করোলা (রিকন্ডিশন)');
+    expect(car!.value).toBe(1_850_000);
 
     await closeActions(page);
     await page.getByTestId('age-up').click();
@@ -177,9 +178,14 @@ test.describe('system core interactions (Gate 5)', () => {
     const afterTick = await readCharacter(page);
     const depreciated = afterTick.assets.find((asset) => asset.id === car!.id);
     expect(depreciated).toBeDefined();
-    expect(depreciated!.value).toBeLessThan(32_000);
+    expect(depreciated!.value).toBeLessThan(1_850_000);
 
     // Sell now: proceeds return, and the ownership flag retires with the last car.
+    // Clear accidental jail flag if the random yearly event imprisoned the player on age 23.
+    const sellFlags = afterTick.flags.filter((f) => f !== 'in_jail');
+    if (sellFlags.length !== afterTick.flags.length) {
+      await patchCharacter(page, { flags: sellFlags });
+    }
     const moneyBeforeSell = afterTick.money;
     await openTabs(page, 'assets');
     await page.getByTestId(`sell-${car!.id}`).click();

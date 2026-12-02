@@ -116,8 +116,8 @@ test.describe('legacy / heir mode (M5 #4)', () => {
     // Death screen presents the heir offer with both children, split estate.
     await expect(page.getByTestId('life-summary')).toBeVisible();
     await expect(page.getByTestId('heir-offer')).toBeVisible();
-    await expect(page.getByTestId(`continue-as-heir-${ids[0]}`)).toContainText('(22)');
-    await expect(page.getByTestId(`continue-as-heir-${ids[1]}`)).toContainText('(18)');
+    await expect(page.getByTestId(`continue-as-heir-${ids[0]}`)).toContainText('(২২)');
+    await expect(page.getByTestId(`continue-as-heir-${ids[1]}`)).toContainText('(১৮)');
 
     // Hand over to the eldest.
     await page.getByTestId(`continue-as-heir-${ids[0]}`).click();

@@ -162,10 +162,21 @@ test.describe('Gate 8 — Responsive Layout Overhaul', () => {
     await page.getByTestId('new-game').click();
     await expect(page.getByTestId('age-up')).toBeVisible();
 
-    // Age up 15 times to build real chronicle history
+    // Age up 15 times to build real chronicle history (keep health buffered so layout endurance never terminates early)
     for (let i = 0; i < 15; i++) {
       await resolveAllEvents(page);
-      if (await page.getByTestId('life-summary').isVisible().catch(() => false)) break;
+      await page.evaluate(() => {
+        const store = (window as unknown as {
+          __JNK_GAME_STORE__?: {
+            getState: () => { character: { alive: boolean; stats: { health: number } } | null };
+            setState: (patch: Record<string, unknown>) => void;
+          };
+        }).__JNK_GAME_STORE__;
+        const char = store?.getState().character;
+        if (char && char.alive && char.stats.health < 60) {
+          store!.setState({ character: { ...char, stats: { ...char.stats, health: 90 } } });
+        }
+      });
       await page.getByTestId('age-up').click();
     }
     await resolveAllEvents(page);
@@ -240,5 +251,74 @@ test.describe('Gate 8 — Responsive Layout Overhaul', () => {
 
   test('Zero horizontal scrollbar modal audit: Desktop (1440px)', async ({ page }) => {
     await auditModalsAtViewport(page, 1440, 900, 'Desktop 1440px');
+  });
+
+  test('Short laptop (1280x640): RightRail keeps আত্মীয়স্বজন >= 180px with 15 relatives, formatted debt, non-overlapping toast', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await page.goto('/');
+    await page.getByTestId('new-game').click();
+    await expect(page.getByTestId('age-up')).toBeVisible();
+
+    await page.evaluate(() => {
+      const store = (window as unknown as {
+        __JNK_GAME_STORE__: {
+          getState: () => { character: Record<string, unknown> };
+          setState: (patch: Record<string, unknown>) => void;
+        };
+      }).__JNK_GAME_STORE__;
+      const cur = store.getState().character;
+      const manyRels = Array.from({ length: 15 }, (_, idx) => ({
+        id: `rel-${idx}`,
+        relation: idx === 0 ? 'mother' : idx === 1 ? 'father' : idx === 2 ? 'dating' : 'friend',
+        name: `সদস্য ${idx + 1}`,
+        age: 20 + idx,
+        alive: true,
+        meter: 60 + (idx % 35),
+        metAge: 0,
+      }));
+      store.setState({
+        character: {
+          ...cur,
+          age: 19,
+          money: -94_809,
+          traits: ['quick_learner'],
+          relationships: manyRels,
+        },
+        message: 'টিউশনি করাইয়া ৳1,196 আয় হইলো!',
+      });
+    });
+
+    await expect(page.getByTestId('money')).toContainText('-৳৯৪,৮০৯');
+    // Zero nested scrollbars in RightRail: max 3 prioritized close relations + Family Tree modal trigger
+    await expect(page.getByTestId('close-relations-list').locator('button')).toHaveCount(3);
+    await expect(page.getByTestId('family-lineage-btn')).toContainText('ফ্যামিলি ট্রি ও সবাই');
+    await expect(page.getByTestId('family-lineage-btn')).toBeVisible();
+
+    const toastBox = await page.getByTestId('success-popup').boundingBox();
+    expect(toastBox).not.toBeNull();
+    expect(toastBox!.x).toBeGreaterThanOrEqual(0);
+    expect(toastBox!.y).toBeGreaterThanOrEqual(0);
+    expect(toastBox!.x + toastBox!.width).toBeLessThanOrEqual(1280);
+    expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(640);
+
+    const ageUpBox = await page.getByTestId('age-up').boundingBox();
+    expect(ageUpBox).not.toBeNull();
+    const overlapsAgeUp =
+      toastBox!.x < ageUpBox!.x + ageUpBox!.width &&
+      toastBox!.x + toastBox!.width > ageUpBox!.x &&
+      toastBox!.y < ageUpBox!.y + ageUpBox!.height &&
+      toastBox!.y + toastBox!.height > ageUpBox!.y;
+    expect(overlapsAgeUp).toBe(false);
+
+    const utilityBox = await page.getByTestId('sidebar-utility-footer').boundingBox();
+    expect(utilityBox).not.toBeNull();
+    const overlapsUtility =
+      toastBox!.x < utilityBox!.x + utilityBox!.width &&
+      toastBox!.x + toastBox!.width > utilityBox!.x &&
+      toastBox!.y < utilityBox!.y + utilityBox!.height &&
+      toastBox!.y + toastBox!.height > utilityBox!.y;
+    expect(overlapsUtility).toBe(false);
   });
 });

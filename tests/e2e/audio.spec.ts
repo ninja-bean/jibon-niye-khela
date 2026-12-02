@@ -146,10 +146,13 @@ test.describe('Gate 7 birth + arc crossfade', () => {
     expect(birth.activeArc).toBe('early');
     expect(birth.musicPlays).toContain(EARLY_FILE);
 
+    const bnToAscii = (s: string) =>
+      s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
     // Age up with events drained until we cross the 18th birthday.
     const readAge = async () => {
       const text = await page.getByTestId('character-summary').textContent();
-      return Number(text?.match(/(\d+)/)?.[1] ?? -1);
+      const match = text?.match(/([০-৯0-9]+)/);
+      return match ? Number(bnToAscii(match[1])) : -1;
     };
     let age = await readAge();
     for (let i = 0; i < 60 && age < 18; i += 1) {

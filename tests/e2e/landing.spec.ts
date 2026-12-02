@@ -19,12 +19,12 @@ test.describe('Gate 11 — Public Landing / Marketing Page', () => {
     await page.goto('/');
 
     // 1. Brand Nav & Title
-    await expect(page.locator('h1')).toContainText('Jibon Niye Khela');
+    await expect(page.locator('h1')).toContainText('জীবন নিয়ে খেলা');
 
     // 2. Primary & Secondary CTAs
     const playCta = page.getByTestId('new-game');
     await expect(playCta).toBeVisible();
-    await expect(playCta).toContainText('মামা, এখনই খেলো');
+    await expect(playCta).toContainText('শোন, এখনই খেলো');
 
     const customCta = page.getByTestId('open-custom-life-btn');
     await expect(customCta).toBeVisible();

@@ -138,10 +138,10 @@ test.describe('Gate 10 — Keyboard Shortcuts & Pause System', () => {
     });
 
     await expect(page.getByTestId('event-card')).toBeVisible();
-    // Choice 1 shows number 1, Choice 2 shows number 2, Choice 3 shows number 3
-    await expect(page.getByTestId('choice-0')).toContainText('1');
-    await expect(page.getByTestId('choice-1')).toContainText('2');
-    await expect(page.getByTestId('choice-2')).toContainText('3');
+    // Choice 1 shows Bengali numeral ১, Choice 2 shows ২, Choice 3 shows ৩
+    await expect(page.getByTestId('choice-0')).toContainText('১');
+    await expect(page.getByTestId('choice-1')).toContainText('২');
+    await expect(page.getByTestId('choice-2')).toContainText('৩');
 
     // Pressing '2' should pick Choice 2 ("Take the eastern coastal path")
     await page.keyboard.press('2');
@@ -203,10 +203,10 @@ test.describe('Gate 10 — Keyboard Shortcuts & Pause System', () => {
     const content = await page.getByTestId('shortcuts-modal').textContent();
     expect(content).toContain('Space');
     expect(content).toContain('Enter');
-    expect(content).toContain('1');
-    expect(content).toContain('2');
-    expect(content).toContain('3');
-    expect(content).toContain('4');
+    expect(content).toContain('১');
+    expect(content).toContain('২');
+    expect(content).toContain('৩');
+    expect(content).toContain('৪');
     expect(content).toContain('Esc');
     expect(content).toContain('Tab');
     expect(content).toContain('Arrow Keys');

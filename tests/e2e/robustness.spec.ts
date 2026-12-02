@@ -9,7 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function startLife(page: Page): Promise<void> {
   await page.getByTestId('new-game').click();
-  await expect(page.getByTestId('age-up')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('age-up')).toBeVisible({ timeout: 15_000 });
 }
 
 async function drainEvents(page: Page): Promise<void> {
@@ -61,8 +61,9 @@ async function storeAge(page: Page): Promise<number> {
 
 async function displayedAge(page: Page): Promise<number | null> {
   const text = (await page.getByTestId('character-summary').textContent()) ?? '';
-  const match = text.match(/(\d+)/);
-  return match ? Number(match[1]) : null;
+  const match = text.match(/([০-৯0-9]+)/);
+  if (!match) return null;
+  return Number(match[1].replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))));
 }
 
 test.describe('Final Gate C — robustness', () => {

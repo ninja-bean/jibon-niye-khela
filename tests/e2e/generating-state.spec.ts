@@ -35,16 +35,23 @@ test('live call shows a thinking state, then times out into the fallback bank', 
   // always do; non-milestones may on the seeded wildcard). canAgeUp is blocked
   // while events are pending, so drain them first.
   let thinkingSeen = false;
-  while (stalled < 3) {
+  let attempts = 0;
+  while (stalled < 1 && attempts < 80) {
+    attempts += 1;
     await resolveAllEvents(page);
-    if (await page.getByTestId('life-summary').isVisible().catch(() => false)) break;
+    if (await page.getByTestId('life-summary').isVisible().catch(() => false)) {
+      await page.getByTestId('new-life').click();
+      await expect(page.getByTestId('age-up')).toBeVisible({ timeout: 10_000 });
+      continue;
+    }
 
-    // Click Age Up and race: does a visible thinking state appear?
+    // Click Age Up and check whether this year invoked the live Gemini call.
+    // Local event years resolve synchronously (<50ms), so poll up to 600ms against the 1.5s mock stall.
     const button = page.getByTestId('age-up');
     await button.click();
     try {
-      await expect(button).toHaveAttribute('aria-busy', 'true', { timeout: 4_000 });
-      await expect(button.getByText(/ভাবছে/)).toBeVisible({ timeout: 4_000 });
+      await expect(button).toHaveAttribute('aria-busy', 'true', { timeout: 600 });
+      await expect(button.getByText(/ভাবছে/)).toBeVisible({ timeout: 1_000 });
       thinkingSeen = true;
       break;
     } catch {

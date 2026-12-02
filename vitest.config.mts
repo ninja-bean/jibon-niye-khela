@@ -25,6 +25,7 @@ export default defineConfig({
             "tests/audit/**/*.test.ts",
             "tests/save/**/*.test.ts",
             "tests/summary/**/*.test.ts",
+            "tests/seo/**/*.test.ts",
             "tests/content/**/*.test.ts",
             "tests/audio/**/*.test.ts",
             "tests/avatar/**/*.test.ts",

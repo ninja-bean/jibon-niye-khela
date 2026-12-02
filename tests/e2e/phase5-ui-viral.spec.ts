@@ -146,6 +146,6 @@ test.describe('Phase 5 — Responsive Overflow, Guardrails, Toasts & Viral Postc
     await expect(page.getByTestId('challenge-poster-card')).toBeVisible();
     await expect(page.getByTestId('challenge-play-cta')).toBeVisible();
     const ogImg = await page.locator('meta[property="og:image"]').getAttribute('content');
-    expect(ogImg).toMatch(/^https:\/\/.+\/og\/.+\.png$/);
+    expect(ogImg).toMatch(/^https:\/\/.+\/(?:og\/.+\.png|s\/card\?d=.+)$/);
   });
 });

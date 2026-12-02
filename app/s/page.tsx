@@ -64,24 +64,24 @@ export async function generateMetadata({ searchParams }: ChallengePageProps): Pr
 
   const spec = ARCHETYPE_SPECS[payload.t];
   const ageBn = toBanglaDigits(payload.a);
-  const worthBn = formatBdtBn(payload.w);
   const headline = payload.h || `${ageBn} বছরের জিন্দেগির খতিয়ান!`;
   const title = `${headline} (${payload.n}) — জীবন নিয়ে খেলা`;
-  const description = `${payload.n} · আয়ু ${ageBn} বছর · নীট সম্পদ ${worthBn} · শেষ পরিণতি: ${payload.d}। তুমি কি এর চেয়ে ভালো বাঁচতে পারবা?`;
-  const ogAbs = new URL(spec.ogImagePath, baseUrl).toString();
+  const ogAbs = d
+    ? new URL(`/s/card?d=${encodeURIComponent(d)}`, baseUrl).toString()
+    : new URL(spec.ogImagePath, baseUrl).toString();
 
   const shareUrl = d ? new URL(`/s?d=${d}`, baseUrl).toString() : new URL('/s', baseUrl).toString();
 
   return {
     metadataBase: baseUrl,
     title,
-    description,
+    // WhatsApp/Facebook: let the generated card image carry the details.
+    description: null,
     alternates: {
       canonical: shareUrl,
     },
     openGraph: {
-      title: `${headline} — ${payload.s}`,
-      description,
+      title: SITE_NAME,
       url: shareUrl,
       siteName: SITE_NAME,
       type: 'website',
@@ -97,8 +97,7 @@ export async function generateMetadata({ searchParams }: ChallengePageProps): Pr
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${headline} — ${payload.s}`,
-      description,
+      title: SITE_NAME,
       images: [ogAbs],
     },
   };

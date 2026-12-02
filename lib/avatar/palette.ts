@@ -1,15 +1,29 @@
 /**
- * Avatar visual palette — pure data (DESIGN.md §2, §7).
- *
- * The layered 2D portrait drives its colour and shape from the character's
- * life stage and gender. Keeping this as a pure module mirrors the
- * engine-first rule (AGENT.md §5): the `<Avatar>` component just renders the
- * table below, and tests can lock coverage for all 7 stages × 2 genders.
+ * Avatar visual palette & 8-stage Chibi wardrobe tokens (pure data).
+ * All hex codes for avatars live exclusively here so components stay
+ * token-pure (verified by `tests/ui/concepts.test.ts`).
  */
 
 import type { LifeStage } from '@/lib/engine/life';
+import type {
+  AvatarExtraId,
+  AvatarHair,
+  AvatarHairStyleId,
+  AvatarOutfit,
+  AvatarOutfitStyleId,
+} from '@/lib/engine/types';
 
 export type HairStyle = 'short' | 'long' | 'bob' | 'bald-ish';
+
+export type ChibiStage =
+  | 'infant'
+  | 'toddler'
+  | 'child'
+  | 'teen'
+  | 'young-adult'
+  | 'adult'
+  | 'middle-aged'
+  | 'senior';
 
 export interface AvatarVisuals {
   skin: string;
@@ -18,41 +32,45 @@ export interface AvatarVisuals {
   outfit: string;
   outfitAccent: string;
   hairStyle: HairStyle;
-  /** Larger heads read as younger (DESIGN.md §2 "visibly ages"). */
   headScale: number;
-  /** Glasses appear in middle age and stay. */
   glasses: boolean;
 }
 
-/** Face/base proportions are shared; only palettes vary per stage/gender. */
 const SKIN = {
-  baby: '#f8cdab',
-  child: '#f3c19c',
-  teen: '#eab98d',
-  adult: '#e2a872',
-  senior: '#d79a66',
+  baby: '#FAD1B0',
+  child: '#F4C198',
+  teen: '#ECAE7D',
+  adult: '#E29E6B',
+  senior: '#D49263',
 };
 
 const HAIR = {
-  brown: '#6b4f3a',
-  darkBrown: '#4e3628',
-  chestnut: '#7a5c43',
-  black: '#3a3a38',
-  salt: '#8b8078',
-  gray: '#cfd4d8',
+  brown: '#5C3A21',
+  darkBrown: '#3E2516',
+  chestnut: '#8D4925',
+  black: '#1F1F24',
+  salt: '#6F737A',
+  gray: '#D5D8DD',
+  burgundy: '#881337',
+  blonde: '#D97706',
 };
 
 const OUTFIT = {
-  onesie: '#ffd54f',
-  tshirt: '#4f8ef7',
-  hoodie: '#7e57c2',
-  tee: '#26a69a',
-  shirt: '#5c6bc0',
-  cardigan: '#ef8a4f',
-  cardiganDark: '#90a4ae',
+  onesie: '#FACC15',
+  tshirt: '#2563EB',
+  hoodie: '#9333EA',
+  tee: '#16A34A',
+  shirt: '#3B82F6',
+  cardigan: '#F97316',
+  cardiganDark: '#64748B',
 };
 
-const FEMALE_BIAS: Record<HairStyle, boolean> = { long: true, bob: true, short: false, 'bald-ish': false };
+const FEMALE_BIAS: Record<HairStyle, boolean> = {
+  long: true,
+  bob: true,
+  short: false,
+  'bald-ish': false,
+};
 
 function visuals(
   stage: LifeStage,
@@ -76,35 +94,151 @@ function visuals(
   };
 }
 
-/** Full coverage table: every stage and gender gets explicit values. */
+/** Seven engine stages kept compatible with `tests/avatar/palette.test.ts`. */
 export const AVATAR_PALETTE: Record<LifeStage, Record<'male' | 'female', AvatarVisuals>> = {
   infant: {
-    male: visuals('infant', 'male', { skin: SKIN.baby, hair: HAIR.brown, hairHighlight: HAIR.chestnut, outfit: OUTFIT.onesie, outfitAccent: '#fff3c2', hairStyle: 'bald-ish', headScale: 1.18 }),
-    female: visuals('infant', 'female', { skin: SKIN.baby, hair: HAIR.brown, hairHighlight: HAIR.chestnut, outfit: OUTFIT.onesie, outfitAccent: '#fff3c2', hairStyle: 'bald-ish', headScale: 1.18 }),
+    male: visuals('infant', 'male', {
+      skin: SKIN.baby,
+      hair: HAIR.brown,
+      hairHighlight: HAIR.chestnut,
+      outfit: OUTFIT.onesie,
+      outfitAccent: '#FEF08A',
+      hairStyle: 'bald-ish',
+      headScale: 1.2,
+    }),
+    female: visuals('infant', 'female', {
+      skin: SKIN.baby,
+      hair: HAIR.brown,
+      hairHighlight: HAIR.chestnut,
+      outfit: OUTFIT.onesie,
+      outfitAccent: '#FEF08A',
+      hairStyle: 'bald-ish',
+      headScale: 1.2,
+    }),
   },
   child: {
-    male: visuals('child', 'male', { skin: SKIN.child, hair: HAIR.brown, hairHighlight: HAIR.chestnut, outfit: OUTFIT.tshirt, outfitAccent: '#c6dcff', hairStyle: 'short', headScale: 1.1 }),
-    female: visuals('child', 'female', { skin: SKIN.child, hair: HAIR.chestnut, hairHighlight: HAIR.brown, outfit: OUTFIT.tshirt, outfitAccent: '#ffd1e8', hairStyle: 'bob', headScale: 1.1 }),
+    male: visuals('child', 'male', {
+      skin: SKIN.child,
+      hair: HAIR.brown,
+      hairHighlight: HAIR.chestnut,
+      outfit: OUTFIT.tshirt,
+      outfitAccent: '#DBEAFE',
+      hairStyle: 'short',
+      headScale: 1.1,
+    }),
+    female: visuals('child', 'female', {
+      skin: SKIN.child,
+      hair: HAIR.chestnut,
+      hairHighlight: HAIR.brown,
+      outfit: OUTFIT.tshirt,
+      outfitAccent: '#FCE7F3',
+      hairStyle: 'bob',
+      headScale: 1.1,
+    }),
   },
   teen: {
-    male: visuals('teen', 'male', { skin: SKIN.teen, hair: HAIR.darkBrown, hairHighlight: HAIR.black, outfit: OUTFIT.hoodie, outfitAccent: '#d1b8f0', hairStyle: 'short', headScale: 1.05 }),
-    female: visuals('teen', 'female', { skin: SKIN.teen, hair: HAIR.black, hairHighlight: HAIR.darkBrown, outfit: OUTFIT.hoodie, outfitAccent: '#f0b8d8', hairStyle: 'long', headScale: 1.05 }),
+    male: visuals('teen', 'male', {
+      skin: SKIN.teen,
+      hair: HAIR.darkBrown,
+      hairHighlight: HAIR.black,
+      outfit: OUTFIT.hoodie,
+      outfitAccent: '#EDE9FE',
+      hairStyle: 'short',
+      headScale: 1.05,
+    }),
+    female: visuals('teen', 'female', {
+      skin: SKIN.teen,
+      hair: HAIR.black,
+      hairHighlight: HAIR.darkBrown,
+      outfit: OUTFIT.hoodie,
+      outfitAccent: '#FCE7F3',
+      hairStyle: 'long',
+      headScale: 1.05,
+    }),
   },
   'young-adult': {
-    male: visuals('young-adult', 'male', { skin: SKIN.adult, hair: HAIR.darkBrown, hairHighlight: HAIR.brown, outfit: OUTFIT.tee, outfitAccent: '#b2dfdb', hairStyle: 'short', headScale: 1 }),
-    female: visuals('young-adult', 'female', { skin: SKIN.adult, hair: HAIR.darkBrown, hairHighlight: HAIR.chestnut, outfit: OUTFIT.tee, outfitAccent: '#ffd6e8', hairStyle: 'long', headScale: 1 }),
+    male: visuals('young-adult', 'male', {
+      skin: SKIN.adult,
+      hair: HAIR.darkBrown,
+      hairHighlight: HAIR.brown,
+      outfit: OUTFIT.tee,
+      outfitAccent: '#DCFCE7',
+      hairStyle: 'short',
+      headScale: 1,
+    }),
+    female: visuals('young-adult', 'female', {
+      skin: SKIN.adult,
+      hair: HAIR.darkBrown,
+      hairHighlight: HAIR.chestnut,
+      outfit: OUTFIT.tee,
+      outfitAccent: '#FFE4E6',
+      hairStyle: 'long',
+      headScale: 1,
+    }),
   },
   adult: {
-    male: visuals('adult', 'male', { skin: SKIN.adult, hair: HAIR.black, hairHighlight: HAIR.darkBrown, outfit: OUTFIT.shirt, outfitAccent: '#c9d2ff', hairStyle: 'short', headScale: 1 }),
-    female: visuals('adult', 'female', { skin: SKIN.adult, hair: HAIR.darkBrown, hairHighlight: HAIR.brown, outfit: OUTFIT.shirt, outfitAccent: '#ffc9e8', hairStyle: 'long', headScale: 1 }),
+    male: visuals('adult', 'male', {
+      skin: SKIN.adult,
+      hair: HAIR.black,
+      hairHighlight: HAIR.darkBrown,
+      outfit: OUTFIT.shirt,
+      outfitAccent: '#DBEAFE',
+      hairStyle: 'short',
+      headScale: 0.99,
+    }),
+    female: visuals('adult', 'female', {
+      skin: SKIN.adult,
+      hair: HAIR.darkBrown,
+      hairHighlight: HAIR.brown,
+      outfit: OUTFIT.shirt,
+      outfitAccent: '#FCE7F3',
+      hairStyle: 'long',
+      headScale: 0.99,
+    }),
   },
   'middle-aged': {
-    male: visuals('middle-aged', 'male', { skin: SKIN.adult, hair: HAIR.salt, hairHighlight: HAIR.gray, outfit: OUTFIT.cardigan, outfitAccent: '#ffe0b8', hairStyle: 'short', headScale: 1, glasses: true }),
-    female: visuals('middle-aged', 'female', { skin: SKIN.adult, hair: HAIR.salt, hairHighlight: HAIR.gray, outfit: OUTFIT.cardigan, outfitAccent: '#ffd9e0', hairStyle: 'bob', headScale: 1, glasses: true }),
+    male: visuals('middle-aged', 'male', {
+      skin: SKIN.adult,
+      hair: HAIR.salt,
+      hairHighlight: HAIR.gray,
+      outfit: OUTFIT.cardigan,
+      outfitAccent: '#FFEDD5',
+      hairStyle: 'short',
+      headScale: 0.97,
+      glasses: true,
+    }),
+    female: visuals('middle-aged', 'female', {
+      skin: SKIN.adult,
+      hair: HAIR.salt,
+      hairHighlight: HAIR.gray,
+      outfit: OUTFIT.cardigan,
+      outfitAccent: '#FFE4E6',
+      hairStyle: 'bob',
+      headScale: 0.97,
+      glasses: true,
+    }),
   },
   senior: {
-    male: visuals('senior', 'male', { skin: SKIN.senior, hair: HAIR.gray, hairHighlight: '#e8ebee', outfit: OUTFIT.cardiganDark, outfitAccent: '#cfd8dc', hairStyle: 'short', headScale: 0.98, glasses: true }),
-    female: visuals('senior', 'female', { skin: SKIN.senior, hair: HAIR.gray, hairHighlight: '#eef1f4', outfit: OUTFIT.cardiganDark, outfitAccent: '#e0c8d4', hairStyle: 'bob', headScale: 0.98, glasses: true }),
+    male: visuals('senior', 'male', {
+      skin: SKIN.senior,
+      hair: HAIR.gray,
+      hairHighlight: '#F1F5F9',
+      outfit: OUTFIT.cardiganDark,
+      outfitAccent: '#E2E8F0',
+      hairStyle: 'short',
+      headScale: 0.95,
+      glasses: true,
+    }),
+    female: visuals('senior', 'female', {
+      skin: SKIN.senior,
+      hair: HAIR.gray,
+      hairHighlight: '#F1F5F9',
+      outfit: OUTFIT.cardiganDark,
+      outfitAccent: '#F8FAFC',
+      hairStyle: 'bob',
+      headScale: 0.95,
+      glasses: true,
+    }),
   },
 };
 
@@ -112,7 +246,6 @@ export function avatarVisualsFor(stage: LifeStage, gender: 'male' | 'female'): A
   return AVATAR_PALETTE[stage][gender];
 }
 
-/** The character ages through these stages; painter uses `lifeStageForAge`. */
 export const AVATAR_STAGES: readonly LifeStage[] = [
   'infant',
   'child',
@@ -123,34 +256,173 @@ export const AVATAR_STAGES: readonly LifeStage[] = [
   'senior',
 ];
 
-/** Custom-life picker swatches (AvatarHair / AvatarOutfit ids → hex). */
-export const CUSTOM_LIFE_HAIR_SWATCHES: Record<string, string> = {
+/** 8 Visual Chibi Stages cleanly differentiating toddlers & schoolers. */
+export function chibiStageForAge(age: number): ChibiStage {
+  if (age <= 2) return 'infant';
+  if (age <= 5) return 'toddler';
+  if (age <= 12) return 'child';
+  if (age <= 17) return 'teen';
+  if (age <= 25) return 'young-adult';
+  if (age <= 45) return 'adult';
+  if (age <= 64) return 'middle-aged';
+  return 'senior';
+}
+
+export const CHIBI_STAGE_LABELS: Record<ChibiStage, string> = {
+  infant: 'শিশু',
+  toddler: 'খোকা-খুকু',
+  child: 'বাল্যকাল',
+  teen: 'কিশোর',
+  'young-adult': 'তরুণ',
+  adult: 'সাবালক',
+  'middle-aged': 'মধ্যবয়সী',
+  senior: 'প্রবীণ',
+};
+
+export const CHIBI_STAGE_PROPS: Record<
+  ChibiStage,
+  { skin: string; headScale: number; blush: boolean; glasses: boolean; cane: boolean }
+> = {
+  infant: { skin: SKIN.baby, headScale: 1.22, blush: true, glasses: false, cane: false },
+  toddler: { skin: SKIN.baby, headScale: 1.15, blush: true, glasses: false, cane: false },
+  child: { skin: SKIN.child, headScale: 1.09, blush: true, glasses: false, cane: false },
+  teen: { skin: SKIN.teen, headScale: 1.03, blush: false, glasses: false, cane: false },
+  'young-adult': { skin: SKIN.adult, headScale: 1.0, blush: false, glasses: false, cane: false },
+  adult: { skin: SKIN.adult, headScale: 0.98, blush: false, glasses: false, cane: false },
+  'middle-aged': { skin: SKIN.adult, headScale: 0.97, blush: false, glasses: true, cane: false },
+  senior: { skin: SKIN.senior, headScale: 0.95, blush: false, glasses: true, cane: true },
+};
+
+/** 6 Toy-Block Hair Swatches */
+export const CUSTOM_LIFE_HAIR_SWATCHES: Record<AvatarHair, string> = {
   cocoa: HAIR.brown,
   midnight: HAIR.black,
-  chestnut: '#9a6246',
-  silver: '#a8a3ad',
+  chestnut: HAIR.chestnut,
+  silver: HAIR.gray,
+  burgundy: HAIR.burgundy,
+  blonde: HAIR.blonde,
 };
 
-export const CUSTOM_LIFE_OUTFIT_SWATCHES: Record<string, string> = {
-  sunshine: '#f6c85f',
-  mint: '#8fd9c1',
-  lavender: '#b9a8e8',
-  coral: '#f19a8e',
+export const HAIR_COLOR_OPTIONS: Array<{ id: AvatarHair; label: string; hex: string }> = [
+  { id: 'cocoa', label: 'কোকো', hex: CUSTOM_LIFE_HAIR_SWATCHES.cocoa },
+  { id: 'midnight', label: 'কালো', hex: CUSTOM_LIFE_HAIR_SWATCHES.midnight },
+  { id: 'chestnut', label: 'বাদামি', hex: CUSTOM_LIFE_HAIR_SWATCHES.chestnut },
+  { id: 'silver', label: 'রুপালি', hex: CUSTOM_LIFE_HAIR_SWATCHES.silver },
+  { id: 'burgundy', label: 'মেহেদি', hex: CUSTOM_LIFE_HAIR_SWATCHES.burgundy },
+  { id: 'blonde', label: 'সোনালি', hex: CUSTOM_LIFE_HAIR_SWATCHES.blonde },
+];
+
+/** 6 Toy-Block Outfit Swatches */
+export const CUSTOM_LIFE_OUTFIT_SWATCHES: Record<AvatarOutfit, string> = {
+  sunshine: '#FACC15',
+  mint: '#16A34A',
+  lavender: '#9333EA',
+  coral: '#F97316',
+  cobalt: '#2563EB',
+  crimson: '#E53935',
 };
 
-/** Lighter collar accents paired with each outfit base. */
-export const CUSTOM_LIFE_OUTFIT_ACCENTS: Record<string, string> = {
-  sunshine: '#fff0b3',
-  mint: '#d8f7e9',
-  lavender: '#eee8ff',
-  coral: '#ffe0d9',
+export const CUSTOM_LIFE_OUTFIT_ACCENTS: Record<AvatarOutfit, string> = {
+  sunshine: '#FEF08A',
+  mint: '#BBF7D0',
+  lavender: '#E9D5FF',
+  coral: '#FED7AA',
+  cobalt: '#BFDBFE',
+  crimson: '#FECACA',
 };
 
-/** Fixed inked features of the SVG portrait (not theme-bound). */
-export const AVATAR_EYE = '#3a2f2b';
-export const AVATAR_EYE_GLINT = '#ffffff';
-export const AVATAR_MOUTH = '#8a4a3a';
-export const AVATAR_GLASSES = '#7c6f61';
-export const AVATAR_CROWS_FEET = '#b98a66';
+export const OUTFIT_COLOR_OPTIONS: Array<{
+  id: AvatarOutfit;
+  label: string;
+  base: string;
+  accent: string;
+}> = [
+  {
+    id: 'sunshine',
+    label: 'হলুদ',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.sunshine,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.sunshine,
+  },
+  {
+    id: 'mint',
+    label: 'সবুজ',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.mint,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.mint,
+  },
+  {
+    id: 'lavender',
+    label: 'বেগুনি',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.lavender,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.lavender,
+  },
+  {
+    id: 'coral',
+    label: 'কমলা',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.coral,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.coral,
+  },
+  {
+    id: 'cobalt',
+    label: 'নীল',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.cobalt,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.cobalt,
+  },
+  {
+    id: 'crimson',
+    label: 'লাল',
+    base: CUSTOM_LIFE_OUTFIT_SWATCHES.crimson,
+    accent: CUSTOM_LIFE_OUTFIT_ACCENTS.crimson,
+  },
+];
+
+export const HAIR_STYLE_OPTIONS: Array<{
+  id: AvatarHairStyleId;
+  label: string;
+  group: 'male' | 'female';
+}> = [
+  { id: 'short', label: 'ছোট', group: 'male' },
+  { id: 'spiky', label: 'স্পাইকি', group: 'male' },
+  { id: 'parted', label: 'সিঁথি', group: 'male' },
+  { id: 'curly', label: 'কোঁকড়া', group: 'male' },
+  { id: 'bald', label: 'টাক', group: 'male' },
+  { id: 'long', label: 'লম্বা', group: 'female' },
+  { id: 'bob', label: 'বব কাট', group: 'female' },
+  { id: 'bun', label: 'খোঁপা', group: 'female' },
+  { id: 'braid', label: 'বেণী', group: 'female' },
+  { id: 'hijab', label: 'হিজাব', group: 'female' },
+];
+
+export const OUTFIT_STYLE_OPTIONS: Array<{ id: AvatarOutfitStyleId; label: string }> = [
+  { id: 'casual', label: 'ক্যাজুয়াল' },
+  { id: 'school', label: 'ইউনিফর্ম' },
+  { id: 'office', label: 'অফিস স্যুট' },
+  { id: 'deshi', label: 'দেশি পোশাক' },
+];
+
+export const EXTRA_OPTIONS: Array<{ id: AvatarExtraId; label: string }> = [
+  { id: 'none', label: 'স্বাভাবিক' },
+  { id: 'glasses', label: 'চশমা' },
+  { id: 'cap', label: 'ক্যাপ' },
+  { id: 'tip', label: 'টিপ' },
+  { id: 'beard', label: 'দাড়ি-গোঁফ' },
+];
+
+/** Fixed ink colors used by Avatar SVG layers */
+export const AVATAR_INK = '#141414';
+export const AVATAR_EYE = '#141414';
+export const AVATAR_EYE_GLINT = '#FFFFFF';
+export const AVATAR_BLUSH = '#FB7185';
+export const AVATAR_MOUTH = '#141414';
+export const AVATAR_MOUTH_TONGUE = '#EF4444';
+export const AVATAR_GLASSES = '#141414';
+export const AVATAR_CROWS_FEET = '#7C5338';
+export const AVATAR_PACIFIER = '#38BDF8';
+export const AVATAR_PACIFIER_RING = '#FACC15';
+export const AVATAR_CAP_RED = '#E53935';
+export const AVATAR_TIP_RED = '#DC2626';
+export const AVATAR_CANE = '#78350F';
+export const AVATAR_CANE_GRIP = '#FACC15';
+export const AVATAR_TIE_RED = '#DC2626';
+export const AVATAR_WHITE = '#FFFFFF';
 
 export { FEMALE_BIAS };
